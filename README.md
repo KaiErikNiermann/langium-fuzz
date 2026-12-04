@@ -64,6 +64,8 @@ fuzzSuite('my-language', () => {
 
 Langium catches an exception thrown by a validation check or a scope provider and reports it as a diagnostic starting with "An error occurred", so the last property also fails on such a diagnostic.
 
+Unless `generator.layout` is set, half the generated documents use the noisy layout, so the formatter and LSP properties also see comments, tabs and line breaks between tokens.
+
 The formatter properties need `format`. Use `langiumFormatter(services)` for a Langium `Formatter` service, or pass any `(text) => string | Promise<string>`. The last property needs `lsp: true` and full `LangiumServices`.
 
 Runs and seed: `LANGIUM_FUZZ_RUNS` (default 200) and `LANGIUM_FUZZ_SEED`. The seed is fixed by default so CI is reproducible; `random` gives a fresh seed per run.

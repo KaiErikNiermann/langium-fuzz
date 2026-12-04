@@ -158,8 +158,14 @@ export function fuzzProperties(target: FuzzTarget): NamedProperty[] {
   const { services } = target;
   const generated = grammarArbitrary(services, target.generator);
   const { vocabulary } = generated;
+  // Without a layout chosen, half the documents carry comments and odd whitespace: a formatter or a validator that
+  // mishandles hidden tokens never sees one in single-space documents.
+  const documents =
+    target.generator?.layout === undefined
+      ? fc.oneof(generated.text, grammarArbitrary(services, { ...target.generator, layout: 'noisy' }).text)
+      : generated.text;
   const corpus = target.corpus ?? [];
-  const seeds = corpus.length > 0 ? fc.oneof(generated.text, fc.constantFrom(...corpus)) : generated.text;
+  const seeds = corpus.length > 0 ? fc.oneof(documents, fc.constantFrom(...corpus)) : documents;
   const broken = fc.oneof(mutated(seeds, vocabulary), tokenSoup(vocabulary));
   const properties: NamedProperty[] = [
     {
@@ -182,7 +188,7 @@ export function fuzzProperties(target: FuzzTarget): NamedProperty[] {
     },
     {
       name: 'generated documents parse without errors',
-      property: fc.property(generated.text, (text) => {
+      property: fc.property(documents, (text) => {
         parseCleanly(services, text);
       }),
     },
@@ -196,6 +202,6 @@ export function fuzzProperties(target: FuzzTarget): NamedProperty[] {
     });
   }
   if (target.format !== undefined) properties.push(...formatterProperties(services, target.format, seeds, broken));
-  if (target.lsp === true) properties.push(...lspProperties(services, fc.oneof(generated.text, broken)));
+  if (target.lsp === true) properties.push(...lspProperties(services, fc.oneof(documents, broken)));
   return properties;
 }

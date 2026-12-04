@@ -78,6 +78,12 @@ describe('each property catches its planted bug', () => {
     expect(results['format changes layout only']).toBe(false);
   });
 
+  test('a formatter that puts the document on one line lets a line comment swallow tokens', async () => {
+    const language = await services(GRAMMARS.ITEMS);
+    const results = await outcomes({ services: language, format: (text) => text.trim().replaceAll(/\s+/g, ' ') });
+    expect(results['format changes layout only']).toBe(false);
+  });
+
   test('a formatter that throws on broken input is caught', async () => {
     const language = await services(GRAMMARS.ITEMS);
     const format: Format = (text) => {
