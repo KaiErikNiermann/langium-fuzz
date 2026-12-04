@@ -1,0 +1,7 @@
+node_modules/
+dist/
+*.tgz
+.scratch/
+.remember/
+LOG.md
+CLAUDE.md

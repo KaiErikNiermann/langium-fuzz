@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Runs the same gate as `just check`: formatting, lint, type-check, tests, build.
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+just check
