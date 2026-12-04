@@ -15,7 +15,8 @@
     "rootDir": ".",
     "types": ["node"],
     "skipLibCheck": true,
-    "noEmit": true
+    "noEmit": true,
+    "paths": { "langium-fuzz": ["./src/index.ts"], "langium-fuzz/vitest": ["./src/vitest.ts"] }
   },
-  "include": ["src", "test", "scripts", "vitest.config.ts"]
+  "include": ["src", "test", "scripts", "examples", "vitest.config.ts"]
 }

@@ -1,0 +1,13 @@
+# Build and test a small project.
+task fetch {
+  run "git" pull;
+}
+
+task build needs fetch {
+  mode = "release";
+  run "cargo" build release;
+}
+
+task test needs build {
+  run "cargo" test;   # runs the unit tests
+}
