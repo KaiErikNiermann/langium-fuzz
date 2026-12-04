@@ -27,7 +27,11 @@ export interface FuzzTarget {
   readonly lsp?: boolean;
 }
 
-export type FuzzProperty = fc.IProperty<[string]> | fc.IAsyncProperty<[string]> | fc.IAsyncProperty<[string, number]>;
+/**
+ * A standard property, synchronous or asynchronous, over a document (and an offset for completion). One type rather than
+ * a union, so that `fc.assert(property)` and `fc.check(property)` accept it as it is.
+ */
+export type FuzzProperty = fc.IRawProperty<[string] | [string, number]>;
 
 export interface NamedProperty {
   readonly name: string;

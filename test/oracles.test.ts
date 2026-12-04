@@ -10,7 +10,7 @@ const PARAMETERS = { seed: 7, numRuns: 150 };
 async function outcomes(target: FuzzTarget): Promise<Record<string, boolean>> {
   const entries = await Promise.all(
     fuzzProperties(target).map(async ({ name, property }) => {
-      const result = await fc.check(property as fc.IRawProperty<unknown[]>, PARAMETERS);
+      const result = await fc.check(property, PARAMETERS);
       return [name, !result.failed] as const;
     }),
   );

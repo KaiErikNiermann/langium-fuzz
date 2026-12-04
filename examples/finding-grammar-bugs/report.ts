@@ -15,7 +15,7 @@ for (const [name, variant] of Object.entries(VARIANTS)) {
   const lines = [`${name}:`];
   const properties = fuzzProperties(await variant.target());
   for (const { name: property, property: check } of properties) {
-    const result = await fc.check(check as fc.IRawProperty<unknown[]>, PARAMETERS);
+    const result = await fc.check(check, PARAMETERS);
     if (!result.failed) continue;
     const error = result.errorInstance instanceof Error ? result.errorInstance.message : String(result.errorInstance);
     lines.push(`  fails: ${property}`, `    counterexample: ${JSON.stringify(result.counterexample)}`, `    error: ${error.split('\n', 3).join('\n      ')}`);

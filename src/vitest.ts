@@ -38,7 +38,7 @@ export function fuzzSuite(name: string, target: FuzzTarget | (() => FuzzTarget |
       test(
         property,
         async () => {
-          await fc.assert(check as fc.IRawProperty<unknown[]>, parameters);
+          await fc.assert(check, parameters);
         },
         options.timeout ?? 120_000,
       );

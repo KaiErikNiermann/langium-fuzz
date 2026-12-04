@@ -14,7 +14,7 @@ describe('each planted bug is found', () => {
       const failing: string[] = [];
       const properties = fuzzProperties(await variant.target());
       for (const { name, property } of properties) {
-        const result = await fc.check(property as fc.IRawProperty<unknown[]>, PARAMETERS);
+        const result = await fc.check(property, PARAMETERS);
         if (result.failed) failing.push(name);
       }
       expect(failing).toContain(variant.finds);
