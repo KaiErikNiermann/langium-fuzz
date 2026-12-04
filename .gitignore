@@ -6,3 +6,4 @@ dist/
 LOG.md
 CLAUDE.md
 /backlog/
+.playwright-mcp/
