@@ -50,17 +50,17 @@ fuzzSuite('my-language', () => {
 });
 ```
 
-| Property | Input | Fails when |
-| --- | --- | --- |
-| parse never throws on arbitrary text | any string, lone surrogates included | the parser throws |
-| parse never throws on token soup | keywords, terminal values and separators in random order | the parser throws |
-| parse never throws on mutated documents | generated and corpus documents with 1-4 edits (insert, delete, duplicate, move a line, truncate) | the parser throws |
-| generated documents parse without errors | grammar-derived documents | any lexer or parser error |
-| corpus documents parse without errors | `corpus` | any lexer or parser error |
-| format is idempotent | generated and corpus documents | `format(format(x)) !== format(x)` |
-| format changes layout only | generated and corpus documents | the non-hidden token sequence changes |
-| format never throws on broken input | mutated documents and token soup | the formatter throws |
-| build, validation and completion never throw | generated and broken documents | linking, validation or completion at a random offset throws |
+| Property                                     | Input                                                                                            | Fails when                                                  |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------ | ----------------------------------------------------------- |
+| parse never throws on arbitrary text         | any string, lone surrogates included                                                             | the parser throws                                           |
+| parse never throws on token soup             | keywords, terminal values and separators in random order                                         | the parser throws                                           |
+| parse never throws on mutated documents      | generated and corpus documents with 1-4 edits (insert, delete, duplicate, move a line, truncate) | the parser throws                                           |
+| generated documents parse without errors     | grammar-derived documents                                                                        | any lexer or parser error                                   |
+| corpus documents parse without errors        | `corpus`                                                                                         | any lexer or parser error                                   |
+| format is idempotent                         | generated and corpus documents                                                                   | `format(format(x)) !== format(x)`                           |
+| format changes layout only                   | generated and corpus documents                                                                   | the non-hidden token sequence changes                       |
+| format never throws on broken input          | mutated documents and token soup                                                                 | the formatter throws                                        |
+| build, validation and completion never throw | generated and broken documents                                                                   | linking, validation or completion at a random offset throws |
 
 The formatter properties need `format`. Use `langiumFormatter(services)` for a Langium `Formatter` service, or pass any `(text) => string | Promise<string>`. The last property needs `lsp: true` and full `LangiumServices`.
 
