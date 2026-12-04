@@ -92,3 +92,7 @@ Then add `"langium-fuzz": "file:vendor/langium-fuzz-X.Y.Z.tgz"` to the project's
 ## Development
 
 `just check` runs formatting, lint, type-check, the tests and the build; the pre-push hook runs it too (`git config core.hooksPath .githooks`). `just dogfood path/to/grammar.langium` samples the generator on a grammar and reports parse failures, lexer rejections and warnings.
+
+## License
+
+MIT, see [LICENSE](LICENSE).
