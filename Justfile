@@ -14,7 +14,7 @@ install:
 
 # Build dist/ (JavaScript and declarations)
 build:
-    pnpm exec tsc -p tsconfig.build.json
+    pnpm run build
 
 # Type-check sources and tests
 typecheck:

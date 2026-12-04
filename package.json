@@ -10,6 +10,16 @@
     "grammar",
     "property-based-testing"
   ],
+  "author": "Kai Erik Niermann (https://github.com/KaiErikNiermann)",
+  "license": "MIT",
+  "homepage": "https://github.com/KaiErikNiermann/langium-fuzz#readme",
+  "bugs": {
+    "url": "https://github.com/KaiErikNiermann/langium-fuzz/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/KaiErikNiermann/langium-fuzz.git"
+  },
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
@@ -24,11 +34,11 @@
     "dist"
   ],
   "engines": {
-    "node": ">=20"
+    "node": "^22.22.2 || ^24.15.0 || >=26"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.build.json",
-    "prepack": "tsc -p tsconfig.build.json"
+    "build": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\" && tsc -p tsconfig.build.json",
+    "prepack": "pnpm run build"
   },
   "dependencies": {
     "@eslint-community/regexpp": "^4.12.4",
@@ -36,9 +46,9 @@
     "vscode-languageserver-textdocument": "^1.0.16"
   },
   "peerDependencies": {
-    "fast-check": "^4.0.0",
-    "langium": "^4.4.0",
-    "vitest": ">=3.0.0"
+    "fast-check": "^4.11.0",
+    "langium": "^4.4.2",
+    "vitest": "^5.1.2"
   },
   "peerDependenciesMeta": {
     "vitest": {
