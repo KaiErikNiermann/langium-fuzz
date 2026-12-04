@@ -46,6 +46,22 @@ dogfood +grammars:
 vendor project: build
     scripts/vendor.sh "{{ project }}"
 
+# --- Docs ---
+
+# Serve the docs site with live reload (builds the library and the API data first)
+docs: install
+    pnpm --dir docs run dev
+
+# Type-check, lint and build the docs site
+check-docs:
+    pnpm --dir docs run check
+    pnpm --dir docs run lint
+    pnpm --dir docs run build
+
+# Preview the built docs site
+docs-preview:
+    pnpm --dir docs run preview
+
 # --- Backlog board ---
 #
 # Tasks live in backlog/ (gitignored: local planning, not shared). The board is a fork of Backlog.md
@@ -81,4 +97,4 @@ board port="6432" host=env("BACKLOG_BOARD_HOST", ""):
 # --- Combined ---
 
 # Everything the pre-push hook runs
-check: format-check lint typecheck test build
+check: format-check lint typecheck test build check-docs
