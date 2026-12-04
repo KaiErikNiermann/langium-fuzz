@@ -209,7 +209,7 @@ class Builder {
     const whitespace = plain.length > 0 ? [fc.constantFrom(...plain)] : [];
     const options = [...whitespace, ...samples];
     if (options.length === 0) return fc.constant('');
-    return fc.array(fc.oneof(...options), { minLength: whitespace.length > 0 ? 1 : 0, maxLength: 3 }).map((parts) => parts.join(''));
+    return fc.array(fc.oneof({ withCrossShrink: true }, ...options), { minLength: whitespace.length > 0 ? 1 : 0, maxLength: 3 }).map((parts) => parts.join(''));
   }
 
   private token(type: string, text: fc.Arbitrary<string>): TokensArb {
