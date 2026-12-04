@@ -1,0 +1,95 @@
+import fc from 'fast-check';
+import type { LangiumCoreServices } from 'langium';
+import { describe, expect, test } from 'vitest';
+import { fuzzProperties, lex, type Format, type FuzzTarget } from '../src/index.ts';
+import { GRAMMARS, services } from './grammars.ts';
+
+const PARAMETERS = { seed: 7, numRuns: 150 };
+
+async function outcomes(target: FuzzTarget): Promise<Record<string, boolean>> {
+  const entries = await Promise.all(
+    fuzzProperties(target).map(async ({ name, property }) => {
+      const result = await fc.check(property as fc.IRawProperty<unknown[]>, PARAMETERS);
+      return [name, !result.failed] as const;
+    }),
+  );
+  return Object.fromEntries(entries);
+}
+
+/** Prints the token sequence of `text` one token per line, or back to back where newlines are not hidden. */
+function canonicalFormat(language: LangiumCoreServices): Format {
+  const separator = lex(language.parser.Lexer, '\n')?.length === 0 ? '\n' : '';
+  return (text) => {
+    const tokens = lex(language.parser.Lexer, text);
+    return tokens === undefined ? text : tokens.map((token) => token.text).join(separator);
+  };
+}
+
+/** Wraps services so that the parser throws when the input contains `trigger`. */
+function throwingOn(language: LangiumCoreServices, trigger: string): LangiumCoreServices {
+  const parser = language.parser.LangiumParser;
+  const parse = (text: string): ReturnType<typeof parser.parse> => {
+    if (text.includes(trigger)) throw new RangeError('planted parser crash');
+    return parser.parse(text);
+  };
+  const faulty = new Proxy(parser, {
+    get: (target, key, receiver) => (key === 'parse' ? parse : (Reflect.get(target, key, receiver) as unknown)),
+  });
+  return { ...language, parser: { ...language.parser, LangiumParser: faulty } };
+}
+
+describe('a correct language passes every property', () => {
+  test.each(Object.entries(GRAMMARS))('%s', async (_name, grammar) => {
+    const language = await services(grammar);
+    const results = await outcomes({ services: language, format: canonicalFormat(language), lsp: true, corpus: [''] });
+    expect(results).toEqual(Object.fromEntries(Object.keys(results).map((name) => [name, true])));
+    expect(Object.keys(results)).toHaveLength(9);
+  });
+});
+
+describe('each property catches its planted bug', () => {
+  test('a parser crash on a keyword fails the totality properties', async () => {
+    const language = await services(GRAMMARS.ITEMS);
+    const results = await outcomes({ services: throwingOn(language, 'extends') });
+    expect(results['parse never throws on token soup']).toBe(false);
+    expect(results['parse never throws on mutated documents']).toBe(false);
+    expect(results['parse never throws on arbitrary text']).toBe(true);
+  });
+
+  test('a formatter that keeps adding a newline is not idempotent', async () => {
+    const language = await services(GRAMMARS.ITEMS);
+    const results = await outcomes({ services: language, format: (text) => `${text}\n` });
+    expect(results['format is idempotent']).toBe(false);
+    expect(results['format changes layout only']).toBe(true);
+  });
+
+  test('a formatter that drops a token changes more than layout', async () => {
+    const language = await services(GRAMMARS.ITEMS);
+    const results = await outcomes({ services: language, format: (text) => text.replace(/;(?=[^;]*$)/, '') });
+    expect(results['format changes layout only']).toBe(false);
+  });
+
+  test('a formatter that throws on broken input is caught', async () => {
+    const language = await services(GRAMMARS.ITEMS);
+    const format: Format = (text) => {
+      if (language.parser.LangiumParser.parse(text).parserErrors.length > 0) throw new Error('planted formatter crash');
+      return text;
+    };
+    const results = await outcomes({ services: language, format });
+    expect(results['format never throws on broken input']).toBe(false);
+    expect(results['format is idempotent']).toBe(true);
+  });
+
+  test('a corpus file that does not parse is reported', async () => {
+    const language = await services(GRAMMARS.ITEMS);
+    const results = await outcomes({ services: language, corpus: ['item a { 1 }'] });
+    expect(results['corpus documents parse without errors']).toBe(false);
+  });
+
+  test('lsp mode needs full services', async () => {
+    const language = await services(GRAMMARS.ITEMS);
+    const core: LangiumCoreServices = { ...language };
+    Reflect.deleteProperty(core, 'lsp');
+    expect(() => fuzzProperties({ services: core, lsp: true })).toThrow(/needs LangiumServices/);
+  });
+});

@@ -1,0 +1,56 @@
+import fc from 'fast-check';
+import { describe, expect, test } from 'vitest';
+import { grammarArbitrary, inspectGrammarArbitrary } from '../src/index.ts';
+import { generable } from '../src/regex.ts';
+import { LOOKAROUND, MERGING, services } from './grammars.ts';
+
+describe('generable', () => {
+  test.each([
+    [/#[0-9a-f]{3}(?![0-9a-z])/, '#[0-9a-f]{3}'],
+    [/\$[a-z]+(?=[ \t]*:)/, String.raw`\$[a-z]+`],
+    [/(?<!a)b(?=(?!c)d)e/, 'be'],
+    [/\b[a-z]+\B/u, '[a-z]+'],
+    // A fixture taken from a real grammar (vscode-ott's ELEMENT_STRING), never run on input.
+
+    [/((?!::)[^\s,]|\[(?!\[))+/, String.raw`([^\s,]|\[)+`],
+  ])('%s drops its assertions', (regex, source) => {
+    const result = generable(regex);
+    expect(result.regex.source).toBe(source);
+    expect(result.regex.flags).toBe(regex.flags);
+    expect(result.exact).toBe(false);
+  });
+
+  test('a regex without assertions is kept as it is', () => {
+    const regex = /ab?c/u;
+    expect(generable(regex)).toEqual({ regex, exact: true });
+  });
+});
+
+describe('terminals with lookarounds', () => {
+  test('generate documents that parse, and say which terminal is only checked in context', async () => {
+    const language = await services(LOOKAROUND);
+    const generated = grammarArbitrary(language);
+    expect(generated.warnings).toEqual([expect.stringMatching(/^KEY: no sampled value lexes on its own \(its regex has lookarounds\)/)]);
+    const texts = fc.sample(generated.text, { numRuns: 300, seed: 1 });
+    const failures = texts.filter((text) => {
+      const result = language.parser.LangiumParser.parse(text);
+      return result.lexerErrors.length + result.parserErrors.length > 0;
+    });
+    expect(failures).toEqual([]);
+    expect(texts.some((text) => text.includes('#'))).toBe(true);
+  });
+
+  test('inspection counts what the lexer filter drops', async () => {
+    const inspection = inspectGrammarArbitrary(await services(LOOKAROUND), { layout: 'noisy' }, 200);
+    expect(inspection.samples).toBe(200);
+    expect(inspection.rejected).toBeGreaterThanOrEqual(0);
+    expect(inspection.rejected).toBeLessThan(200);
+    expect(inspection.warnings).toHaveLength(1);
+  });
+});
+
+test('a grammar whose documents never lex back fails fast instead of hanging', async () => {
+  const language = await services(MERGING);
+  expect(() => grammarArbitrary(language)).toThrow(/none of 32 sampled documents lexes back/);
+  expect(inspectGrammarArbitrary(language, {}, 50).rejected).toBe(50);
+});
