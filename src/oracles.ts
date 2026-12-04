@@ -3,7 +3,7 @@ import type { LangiumCoreServices, LangiumDocument } from 'langium';
 import type { LangiumServices } from 'langium/lsp';
 import { clearDocuments, parseHelper } from 'langium/test';
 import { TextDocument } from 'vscode-languageserver-textdocument';
-import type { FormattingOptions } from 'vscode-languageserver-types';
+import type { Diagnostic, FormattingOptions } from 'vscode-languageserver-types';
 import { grammarArbitrary, type GrammarArbitraryOptions } from './generate.ts';
 import { lex, sameTokens } from './lexing.ts';
 import { mutated, tokenSoup } from './mutate.ts';
@@ -114,6 +114,17 @@ function formatterProperties(services: LangiumCoreServices, format: Format, vali
   ];
 }
 
+/**
+ * Langium catches an exception thrown by a validation check or while resolving a reference and reports it as a
+ * diagnostic whose message starts with this text (`ValidationRegistry.handleException`, `DefaultLinker`), so the
+ * build itself never throws.
+ */
+const SWALLOWED_EXCEPTION = 'An error occurred ';
+
+function messageText(diagnostic: Diagnostic): string {
+  return typeof diagnostic.message === 'string' ? diagnostic.message : diagnostic.message.value;
+}
+
 function lspProperties(services: LangiumCoreServices, inputs: fc.Arbitrary<string>): NamedProperty[] {
   if (!hasLsp(services)) throw new Error('langium-fuzz: `lsp: true` needs LangiumServices (with `lsp`), not core services');
   const completion = services.lsp.CompletionProvider;
@@ -122,6 +133,10 @@ function lspProperties(services: LangiumCoreServices, inputs: fc.Arbitrary<strin
       name: 'build, validation and completion never throw',
       property: fc.asyncProperty(inputs, fc.nat(), async (text, offset) => {
         await withDocument(services, text, async (document) => {
+          const swallowed = (document.diagnostics ?? [])
+            .map((diagnostic) => messageText(diagnostic))
+            .find((message) => message.startsWith(SWALLOWED_EXCEPTION));
+          if (swallowed !== undefined) throw new Error(`Langium caught an exception: ${swallowed}`);
           if (completion === undefined) return;
           const position = document.textDocument.positionAt(offset % (text.length + 1));
           await completion.getCompletion(document, { textDocument: { uri: document.uri.toString() }, position });

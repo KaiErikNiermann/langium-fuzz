@@ -1,6 +1,7 @@
 import fc from 'fast-check';
-import type { LangiumCoreServices } from 'langium';
-import { describe, expect, test } from 'vitest';
+import type { AstNode, LangiumCoreServices, Reference } from 'langium';
+import { createServicesForGrammar } from 'langium/grammar';
+import { describe, expect, test, vi } from 'vitest';
 import { fuzzProperties, lex, type Format, type FuzzTarget } from '../src/index.ts';
 import { GRAMMARS, services } from './grammars.ts';
 
@@ -36,6 +37,14 @@ function throwingOn(language: LangiumCoreServices, trigger: string): LangiumCore
     get: (target, key, receiver) => (key === 'parse' ? parse : (Reflect.get(target, key, receiver) as unknown)),
   });
   return { ...language, parser: { ...language.parser, LangiumParser: faulty } };
+}
+
+/** A validation check that reads `parent.ref` without checking that the reference resolved. */
+function dereferenceParent(node: AstNode): void {
+  const parent = (node as AstNode & { parent?: Reference }).parent;
+  if (parent === undefined) return;
+  const target = parent.ref as AstNode;
+  if (target.$type !== 'Item') throw new Error('unreachable: Item references only resolve to items');
 }
 
 describe('a correct language passes every property', () => {
@@ -84,6 +93,18 @@ describe('each property catches its planted bug', () => {
     const language = await services(GRAMMARS.ITEMS);
     const results = await outcomes({ services: language, corpus: ['item a { 1 }'] });
     expect(results['corpus documents parse without errors']).toBe(false);
+  });
+
+  test('a validator that crashes on an unresolved reference is caught, though Langium reports it as a diagnostic', async () => {
+    const language = await createServicesForGrammar({ grammar: GRAMMARS.ITEMS });
+    language.validation.ValidationRegistry.register({ Item: dereferenceParent });
+    const quiet = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      const results = await outcomes({ services: language, lsp: true });
+      expect(results['build, validation and completion never throw']).toBe(false);
+    } finally {
+      quiet.mockRestore();
+    }
   });
 
   test('lsp mode needs full services', async () => {
