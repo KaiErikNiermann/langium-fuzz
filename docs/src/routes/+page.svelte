@@ -16,7 +16,11 @@
 <section class="flex flex-col gap-6 pt-6">
   <h1 class="font-ui text-2xl font-semibold tracking-tight">langium-fuzz</h1>
   <p class="max-w-(--measure) text-lg text-ink-dim">
-    TODO: one-paragraph pitch.
+    Grammar-based fuzzing for Langium languages. langium-fuzz derives fast-check
+    generators from the grammar your language already has, checks every
+    generated document against its real lexer, and runs a standard set of
+    parser, formatter and language server properties over generated, mutated and
+    real documents. Failures shrink to a document of a few tokens.
   </p>
   <div class="flex flex-wrap gap-3">
     <a

@@ -28,7 +28,7 @@ export interface ApiEntry {
 }
 
 export interface ApiModule {
-  /** What to import it from: `@appulsauce/ninja-keys` or its `/catsearch`. */
+  /** What to import it from: `langium-fuzz` or `langium-fuzz/vitest`. */
   readonly specifier: string;
   readonly entries: readonly ApiEntry[];
 }

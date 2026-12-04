@@ -1,30 +1,93 @@
 <script lang="ts">
   import ExampleSource from '#lib/components/ExampleSource.svelte';
-
-  // Source files from the repository's examples/ directory are imported with
-  // `?highlight`, which gives the file as highlighted HTML at build time.
-  // From this page, the repository root is five directories up:
-  //
-  // import grammar from '../../../../../examples/toy.langium?highlight';
-  // import suite from '../../../../../examples/toy.fuzz.test.ts?highlight';
+  import grammar from '../../../../../examples/finding-grammar-bugs/tasks.langium?highlight';
+  import language from '../../../../../examples/finding-grammar-bugs/language.ts?highlight';
+  import variants from '../../../../../examples/finding-grammar-bugs/variants.ts?highlight';
+  import suite from '../../../../../examples/finding-grammar-bugs/tasks.test.ts?highlight';
 </script>
 
 # Finding grammar bugs
 
-TODO: what this page covers, in one line.
+A toy Langium language with three planted bugs, one for each kind of check langium-fuzz runs: a grammar the parser cannot follow, a validator that crashes on an unresolved reference, and a formatter that breaks comments. The standard properties find all three, and fast-check shrinks each to a document of a few tokens. The files are in `examples/finding-grammar-bugs/` in the repository, and run as part of its test suite.
 
 ## The toy grammar
 
-TODO: the grammar and what it is meant to accept.
+A task runner: tasks that need other tasks, and steps that run a command with arguments or set a variable.
 
-<!-- <ExampleSource html={grammar} file="examples/toy.langium" /> -->
+```text
+task build needs fetch {
+  mode = "release"
+  run "cargo" build release
+}
+```
+
+<ExampleSource html={grammar} file="examples/finding-grammar-bugs/tasks.langium" />
+
+The grammar looks fine, and every document anyone wrote by hand while designing it parses. The bug is in `Run`: its arguments are a list of `ID`s with nothing after them, and the next step, a `Set`, also starts with an `ID`.
+
+## The language
+
+The validator warns about a task that needs itself, and the formatter puts the document on one line. Both have a bug next to their fixed version:
+
+<ExampleSource html={language} file="examples/finding-grammar-bugs/language.ts" />
+
+A real project would get its services from the module `langium generate` writes; here they come from the grammar file through `createServicesForGrammar`, so the example needs no generated code.
 
 ## The fuzz suite
 
-TODO: the suite that fuzzes it.
+Each variant has one bug; `fixedTarget` has none. The test runs the standard suite on the fixed language and checks that the properties find each planted bug:
 
-<!-- <ExampleSource html={suite} file="examples/toy.fuzz.test.ts" /> -->
+<ExampleSource html={variants} file="examples/finding-grammar-bugs/variants.ts" />
+
+<ExampleSource html={suite} file="examples/finding-grammar-bugs/tasks.test.ts" />
+
+`report.ts`, next to them, prints each failure with its counterexample. These are its results at the default seed, 200 runs per property.
 
 ## What it finds
 
-TODO: the failures, their shrunk counterexamples and the fixes.
+### The grammar: an argument read as the next step
+
+```text
+fails: generated documents parse without errors
+  counterexample: " task a { run \"\" _ = \"\" } "
+  Expecting token of type '}' but found `=`.
+```
+
+The generator built a task with two steps, `run ""` and `_ = ""`. Printed one after the other they are `run "" _ = ""`, and the parser takes `_` as an argument of `run`, then finds `=` where it expected another argument or the end of the task. No hand-written test had a `run` step followed by an assignment.
+
+The fix is in the grammar: end both kinds of step with a semicolon, so an argument list has a visible end.
+
+```text
+Run: 'run' command=STRING (args+=ID)* ';';
+Set: variable=ID '=' value=Value ';';
+```
+
+### The validator: an unresolved reference
+
+```text
+fails: build, validation and completion never throw
+  counterexample: " task _ needs a { } "
+  Langium caught an exception: An error occurred during validation:
+    Cannot read properties of undefined (reading 'name')
+```
+
+`a` is not a task, so the reference has no target, and `need.ref!.name` reads a property of `undefined`. Langium catches the exception and reports it as an error diagnostic on the task, so the editor shows a confusing error instead of crashing; the property treats that diagnostic as a failure. Comparing `need.ref === node` fixes it: an unresolved reference is simply not the task itself.
+
+### The formatter: a comment swallows the rest
+
+```text
+fails: format changes layout only
+  counterexample: " task A {#\n} "
+  formatted: "task A {# }"
+```
+
+The document has a `#` comment between `{` and `}`. Collapsing every whitespace run to a space puts the `}` inside the comment, which runs to the end of the line, so the formatted document is missing a token. The input came from the noisy layout, which puts comments and odd whitespace between tokens; without it a formatter is never shown a comment unless the corpus has one. `formatTasks` collapses whitespace outside strings and ends every comment with a line break.
+
+## Run it
+
+From a checkout of langium-fuzz:
+
+```sh
+pnpm exec vitest run examples
+just build && node examples/finding-grammar-bugs/report.ts
+```
