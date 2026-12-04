@@ -2,3 +2,5 @@ dist
 pnpm-lock.yaml
 .scratch
 .remember
+# the docs site has its own Prettier, ESLint and tsconfig (docs/)
+docs
