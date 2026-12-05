@@ -1,5 +1,8 @@
 set shell := ["bash", "-eu", "-o", "pipefail", "-c"]
 
+# Recipe arguments also reach the shell as $1, $2, ...: "$@" passes each one as a single word.
+set positional-arguments
+
 # List recipes
 default:
     @just --list
@@ -34,7 +37,7 @@ format:
 
 # Run the test suite
 test *args:
-    pnpm exec vitest run {{ args }}
+    pnpm exec vitest run "$@"
 
 # --- Project rules ---
 
@@ -60,7 +63,7 @@ duplication:
 
 # Sample the generator on .langium grammars: parse failures, lexer rejections, warnings
 dogfood +grammars:
-    node scripts/dogfood.ts {{ grammars }}
+    node scripts/dogfood.ts "$@"
 
 # Pack the library into PROJECT/vendor/ for a project to depend on
 vendor project: build
