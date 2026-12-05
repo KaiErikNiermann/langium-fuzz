@@ -1,5 +1,5 @@
 [project]
-name = "langium-fuzz-docs-lint"
+name = "langium-fuzz-lint"
 version = "0.1.0"
 description = ""
 authors = [

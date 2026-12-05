@@ -1,0 +1,18 @@
+rules:
+  - id: langium-fuzz-unseeded-randomness
+    languages: [typescript]
+    severity: ERROR
+    message: >-
+      Generation must draw all randomness from fast-check, so that a seed replays a run and a failure shrinks.
+      Math.random, Date.now and crypto randomness are invisible to both: draw from an fc arbitrary instead.
+    metadata:
+      rcp-origin: init 2026-12-05
+    paths:
+      include: [src/]
+    pattern-either:
+      - pattern: Math.random()
+      - pattern: Date.now()
+      - pattern: crypto.getRandomValues(...)
+      - pattern: crypto.randomUUID()
+      - pattern: randomBytes(...)
+      - pattern: randomInt(...)

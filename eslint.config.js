@@ -6,7 +6,7 @@ import { defineConfig } from 'eslint/config';
 import tseslint from 'typescript-eslint';
 
 export default defineConfig(
-  { ignores: ['dist/**', 'docs/**', '.scratch/**', '.remember/**', 'node_modules/**'] },
+  { ignores: ['dist/**', 'docs/**', '.semgrep/**', '.scratch/**', '.remember/**', 'node_modules/**'] },
   js.configs.recommended,
   tseslint.configs.strictTypeChecked,
   sonarjs.configs.recommended,

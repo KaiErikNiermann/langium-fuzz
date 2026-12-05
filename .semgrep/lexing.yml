@@ -1,0 +1,14 @@
+rules:
+  - id: langium-fuzz-tokenize-outside-lexing
+    languages: [typescript]
+    severity: ERROR
+    message: >-
+      Lex through src/lexing.ts (lex, lexesAs, lexesAsHidden, sameTokens). They treat a lexer error as "does not lex",
+      which the lexer check and the formatter properties rely on; a direct tokenize() call ignores result.errors unless
+      it checks them itself.
+    metadata:
+      rcp-origin: init 2026-12-05
+    paths:
+      include: [src/, scripts/, examples/, test/]
+      exclude: [src/lexing.ts]
+    pattern: $LEXER.tokenize(...)

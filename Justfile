@@ -36,6 +36,26 @@ format:
 test *args:
     pnpm exec vitest run {{ args }}
 
+# --- Project rules ---
+
+# Run the project's semgrep rules (.semgrep/) over the code; needs `poetry install --no-root` in .lint once
+semgrep:
+    cd .lint && EIO_BACKEND=posix poetry run semgrep --metrics=off --error --quiet --config ../.semgrep ../src ../scripts ../examples ../test
+
+# Test the project's semgrep rules against their planted ruleid/ok cases
+semgrep-test:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    # `semgrep --test DIR` skips dot-directories, so each rule is tested with its own file named explicitly.
+    cd .lint
+    for rule in ../.semgrep/*.yml; do
+        EIO_BACKEND=posix poetry run semgrep --metrics=off --test --config "$rule" "${rule%.yml}.ts"
+    done
+
+# Report copy-pasted code in the library, scripts and examples (.jscpd.json)
+duplication:
+    pnpm exec jscpd
+
 # --- Dogfooding ---
 
 # Sample the generator on .langium grammars: parse failures, lexer rejections, warnings
@@ -101,4 +121,4 @@ board port="6432" host=env("BACKLOG_BOARD_HOST", ""):
 # --- Combined ---
 
 # Everything the pre-push hook runs
-check: format-check lint typecheck test build check-docs
+check: format-check lint typecheck semgrep semgrep-test duplication test build check-docs
