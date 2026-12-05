@@ -31,24 +31,24 @@ It returns:
 
 Three things keep the documents valid and small:
 
-- **Depth.** Each rule's minimal derivation height is computed up front. Every rule call spends one unit of a depth budget, so generation always ends, and fast-check's depth bias prefers the shallow alternatives as nesting grows.
-- **Terminal values** come from each terminal's regular expression through `fc.stringMatching`. Lookaheads, lookbehinds and `\b`, which it cannot generate, are removed from the expression first.
-- **The lexer check.** Each document is printed with separators and read back by the language's real lexer, and kept only when it gives exactly the generated token sequence. This drops identifiers that are keywords, tokens that merge, and comments that swallow the next token.
+- *Depth.* Each rule's minimal derivation height is computed up front. Every rule call spends one unit of a depth budget, so generation always ends, and fast-check's depth bias prefers the shallow alternatives as nesting grows.
+- *Terminal values* come from each terminal's regular expression through `fc.stringMatching`. Lookaheads, lookbehinds and `\b`, which it cannot generate, are removed from the expression first.
+- *The lexer check.* Each document is printed with separators and read back by the language's real lexer, and kept only when it gives exactly the generated token sequence. This drops identifiers that are keywords, tokens that merge, and comments that swallow the next token.
 
 Shrinking is fast-check's own, so a failing document shrinks towards fewer, shorter and shallower parts.
 
 ## Options
 
-| Option        | Default                       | Meaning                                                                                                                    |
-| ------------- | ----------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `entry`       | the grammar's entry rule      | parser rule to start from                                                                                                  |
-| `maxDepth`    | entry rule's height plus 10   | most nested rule calls in one document                                                                                     |
-| `maxRepeat`   | `3`                           | most repetitions of a `*` or `+` element                                                                                   |
-| `layout`      | `'space'`                     | `'space'` puts one space between tokens; `'noisy'` puts runs of whitespace and comments                                    |
-| `terminals`   | from each terminal's regex    | value generators to use instead, by terminal rule name                                                                     |
-| `names`       | none                          | a pool of names for `name=` assignments and cross-references, so that references often resolve                            |
-| `checkTokens` | `true`                        | the lexer check; turn it off to see what the lexer disagrees with                                                          |
-| `depthSize`   | `'small'`                     | fast-check's depth bias for alternatives and repetitions                                                                   |
+| Option | Default | Meaning |
+| --- | --- | --- |
+| `entry` | the grammar's entry rule | parser rule to start from |
+| `maxDepth` | entry rule's height plus 10 | most nested rule calls in one document |
+| `maxRepeat` | `3` | most repetitions of a `*` or `+` element |
+| `layout` | `'space'` | `'space'` puts one space between tokens; `'noisy'` puts runs of whitespace and comments |
+| `terminals` | from each terminal's regex | value generators to use instead, by terminal rule name |
+| `names` | none | a pool of names for `name=` assignments and cross-references, so that references often resolve |
+| `checkTokens` | `true` | the lexer check; turn it off to see what the lexer disagrees with |
+| `depthSize` | `'small'` | fast-check's depth bias for alternatives and repetitions |
 
 A small name pool makes cross-references resolve, which is what reaches the linker and the scope provider:
 

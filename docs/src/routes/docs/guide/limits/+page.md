@@ -4,9 +4,9 @@ What the generator cannot produce, what the standard properties cannot see, and 
 
 ## What the generator cannot produce
 
-- **Lexing that is not in the grammar.** The generator follows the grammar's terminal rules, not a custom `TokenBuilder` or `Lexer`: indentation-aware lexing, lexer modes, or tokens added in code. The lexer check still reads every document with the real lexer, so what the generator gets wrong is dropped, not reported as a bug; `inspectGrammarArbitrary` shows how much.
-- **Terminals that depend on what follows.** A terminal whose regex has a lookahead about the next characters, such as `/\$\w+(?=\s*:)/`, cannot be checked on its own. It is checked in the context of a whole document only, and a warning names it.
-- **Meaningful programs.** Cross-references are syntactic: a reference resolves only when its name comes from the `names` pool and the same name is also declared somewhere in the document. Nothing makes declarations come before uses, or types line up.
+- *Lexing that is not in the grammar.* The generator follows the grammar's terminal rules, not a custom `TokenBuilder` or `Lexer`: indentation-aware lexing, lexer modes, or tokens added in code. The lexer check still reads every document with the real lexer, so what the generator gets wrong is dropped, not reported as a bug; `inspectGrammarArbitrary` shows how much.
+- *Terminals that depend on what follows.* A terminal whose regex has a lookahead about the next characters, such as `/\$\w+(?=\s*:)/`, cannot be checked on its own. It is checked in the context of a whole document only, and a warning names it.
+- *Meaningful programs.* Cross-references are syntactic: a reference resolves only when its name comes from the `names` pool and the same name is also declared somewhere in the document. Nothing makes declarations come before uses, or types line up.
 
 ## What the properties cannot see
 
