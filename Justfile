@@ -3,6 +3,9 @@ set shell := ["bash", "-eu", "-o", "pipefail", "-c"]
 # Recipe arguments also reach the shell as $1, $2, ...: "$@" passes each one as a single word.
 set positional-arguments
 
+# The repository on GitHub, named so gh never has to guess it.
+repo := "KaiErikNiermann/langium-fuzz"
+
 # List recipes
 default:
     @just --list
@@ -120,6 +123,141 @@ board port="6432" host=env("BACKLOG_BOARD_HOST", ""):
     fi
     echo "board on http://$host:{{ port }} (open the ?token= URL printed below unless the host is 127.0.0.1)" >&2
     exec {{ board_dir }}/dist/backlog browser --port {{ port }} --host "$host" --no-open
+
+# --- Versioning ---
+
+# Show the current version
+version:
+    @just _version
+
+# Internal: print the version from package.json, its source of truth
+_version:
+    @node -p "require('./package.json').version"
+
+# Internal: write the version everywhere it lives (package.json only; docs/ is private)
+_sync-versions version:
+    npm pkg set version="{{ version }}"
+
+# Internal: strip an optional leading 'v' and validate X.Y.Z[-pre] (prints it)
+_normalize-version version:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    v="{{ version }}"
+    v="${v#v}"
+    if [[ ! "$v" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+      echo "error: invalid version '{{ version }}', expected X.Y.Z (a leading v is allowed)" >&2
+      exit 1
+    fi
+    printf '%s' "$v"
+
+# Internal: the next version for a bump kind (major | minor | patch)
+_bumped kind:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    IFS='.' read -r major minor patch <<< "$(just _version | cut -d- -f1)"
+    case "{{ kind }}" in
+      major) echo "$((major + 1)).0.0" ;;
+      minor) echo "$major.$((minor + 1)).0" ;;
+      patch) echo "$major.$minor.$((patch + 1))" ;;
+      *) echo "error: bump kind must be major, minor or patch, not '{{ kind }}'" >&2; exit 1 ;;
+    esac
+
+# --- Release ---
+#
+# just release minor -> just gh-release NOTES.md -> just watch-release. Publishing the GitHub
+# release runs .github/workflows/release.yml, which attaches the packed tarball to it.
+
+# Bump (major | minor | patch), check, commit, tag, push; then `just gh-release NOTES.md`
+release kind="patch":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    just _clean-tree
+    just _release "$(just _bumped {{ kind }})"
+
+# Release an exact version (same steps as `release`)
+release-version version:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    just _clean-tree
+    just _release "$(just _normalize-version {{ version }})"
+
+# Internal: sync, check, commit, tag and push. On a failed check the bump stays in
+# place: fix it and re-run `just _release X.Y.Z`, or `git checkout -- .` to drop it.
+_release version:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    version="{{ version }}"
+    just _sync-versions "$version"
+    just check
+    git add -u
+    git commit -m "chore(release): $version"
+    git tag "v$version"
+    git push
+    git push origin "v$version"
+    echo "Tagged and pushed v$version. Next: just gh-release NOTES.md, then just watch-release"
+
+# Tag the current version as it is, without a bump (the first release, or a missed tag)
+tag-current:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    just _clean-tree
+    tag="v$(just _version)"
+    git tag "$tag"
+    git push origin "$tag"
+    echo "Tagged and pushed $tag. Next: just gh-release NOTES.md"
+
+# Internal: refuse to release from a tree with uncommitted changes
+_clean-tree:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
+      echo "error: commit or stash your changes first; a release commit holds only the version." >&2
+      exit 1
+    fi
+
+# Create the GitHub release for the current version; notes from a file, else a draft
+gh-release notes="":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    tag="v$(just _version)"
+    if [ -n "{{ notes }}" ]; then
+      gh release create "$tag" -R {{ repo }} --title "$tag" --notes-file "{{ notes }}"
+    else
+      gh release create "$tag" -R {{ repo }} --title "$tag" --notes "" --draft
+      echo "Created $tag as a draft: write its notes on GitHub, then publish it."
+    fi
+
+# Watch a release's workflow run, then check the packed tarball is attached to it
+watch-release tag="":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    tag="{{ tag }}"
+    tag="${tag:-v$(just _version)}"
+    # The run is found by its tag, never as "the latest run": other pushes share the list.
+    run=""
+    for _ in $(seq 1 30); do
+      run=$(gh run list -R {{ repo }} --workflow release.yml --branch "$tag" -L 1 --json databaseId --jq '.[0].databaseId // empty')
+      [ -n "$run" ] && break
+      sleep 10
+    done
+    if [ -z "$run" ]; then echo "error: no release run for $tag after 5 minutes" >&2; exit 1; fi
+    gh run watch "$run" -R {{ repo }} --exit-status --interval 30
+    asset="langium-fuzz-${tag#v}.tgz"
+    if gh release view "$tag" -R {{ repo }} --json assets --jq '.assets[].name' | grep -Fxq -- "$asset"; then
+      echo "$tag has $asset attached"
+    else
+      echo "error: the release run passed but $tag has no $asset" >&2
+      exit 1
+    fi
+
+# Re-run the release workflow for an existing release (re-attaches the tarball)
+release-rerun tag="":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    tag="{{ tag }}"
+    tag="${tag:-v$(just _version)}"
+    gh workflow run release.yml -R {{ repo }} -f tag="$tag"
+    echo "Started the release workflow for $tag: just watch-release $tag"
 
 # --- Combined ---
 
