@@ -16,4 +16,6 @@ declare module '*?highlight' {
   export default html;
 }
 
+// Makes this file a module, which `declare global` in a SvelteKit app.d.ts needs.
+// oxlint-disable-next-line require-module-specifiers
 export {};

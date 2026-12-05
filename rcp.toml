@@ -1,0 +1,7 @@
+# Project settings for the rcp static-analysis gauntlet.
+
+[tools.semgrep]
+# Building RegExps from the terminal rules of the grammar under test is what the generator does
+# (src/generate.ts, src/regex.ts). The grammar has the same trust as the code, and a catastrophic
+# pattern would hang the language's own lexer before it reached the generator.
+extend-exclude-rules = ["gitlab.javascript.dos.javascript_dos_rule-non-literal-regexp"]

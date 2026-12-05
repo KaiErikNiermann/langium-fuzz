@@ -1,0 +1,33 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "ignoreExportsUsedInFile": true,
+  // `extends: "$app/tsconfig"` is SvelteKit's generated base config, not a package.
+  "ignoreIssues": { "docs/tsconfig.json": ["unlisted"] },
+  "workspaces": {
+    ".": {
+      "entry": ["src/index.ts", "src/vitest.ts", "scripts/*.ts", "examples/**/*.ts", "test/**/*.ts"],
+      "project": ["src/**/*.ts", "scripts/**/*.ts", "examples/**/*.ts", "test/**/*.ts"],
+      // Run from the Justfile, which knip does not read.
+      "ignoreDependencies": ["prettier", "jscpd"],
+    },
+    "docs": {
+      "entry": ["src/routes/**/*.{md,svelte,ts}", "highlight.ts", "typedoc.config.mjs"],
+      "project": ["src/**/*.{ts,svelte}", "*.ts"],
+      // Imported from .md pages, which knip does not parse.
+      "ignore": ["src/lib/components/ExampleSource.svelte"],
+      "ignoreDependencies": [
+        // Read by typedoc and by twoslash, which type-checks the code blocks against them.
+        "langium-fuzz",
+        "langium",
+        "fast-check",
+        "vitest",
+        // Imported from CSS (@import, @plugin), which knip does not follow.
+        "@fontsource-variable/inter",
+        "@fontsource/ibm-plex-mono",
+        "@fontsource/ibm-plex-sans",
+        "tailwindcss",
+      ],
+      "ignoreBinaries": ["poetry"],
+    },
+  },
+}
