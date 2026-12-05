@@ -58,6 +58,10 @@ check-docs:
     pnpm --dir docs run lint
     pnpm --dir docs run build
 
+# Build the docs site as GitHub Pages serves it (under /langium-fuzz)
+docs-build-pages:
+    BASE_PATH=/langium-fuzz pnpm --dir docs run build
+
 # Preview the built docs site
 docs-preview:
     pnpm --dir docs run preview

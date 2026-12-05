@@ -1,0 +1,88 @@
+name: Docs
+
+# Builds the docs site and deploys it to GitHub Pages. The site depends on
+# the library too: every TypeScript block on it is type-checked against the
+# package's exports, and the API page is generated from src/.
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      docs: ${{ steps.filter.outputs.docs }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            docs:
+              - 'docs/**'
+              - 'src/**'
+              - 'examples/**'
+              - 'package.json'
+              - 'pnpm-lock.yaml'
+              - 'pnpm-workspace.yaml'
+              - 'tsconfig.json'
+              - 'tsconfig.build.json'
+              - '.github/workflows/docs.yml'
+
+  build:
+    needs: changes
+    # Manual runs build everything, whatever changed.
+    if: needs.changes.outputs.docs == 'true' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      # One install for the workspace: the library and docs/.
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run library && pnpm run check
+        working-directory: docs
+      # The semgrep half of `pnpm run lint` needs a Poetry environment; the
+      # pre-push hook runs it locally.
+      - run: pnpm exec prettier --check . && pnpm exec eslint . --max-warnings=0 && pnpm exec stylelint "src/**/*.css"
+        working-directory: docs
+      # Built under the base path Pages serves it from, so a link that only
+      # works at the domain root fails here. The prerender crawl fails on a
+      # broken internal link, and twoslash on a code block that does not
+      # type-check.
+      - run: pnpm run build
+        working-directory: docs
+        env:
+          BASE_PATH: /${{ github.event.repository.name }}
+      - uses: actions/upload-pages-artifact@v3
+        if: github.event_name != 'pull_request'
+        with:
+          path: docs/build
+
+  deploy:
+    if: github.event_name != 'pull_request' && needs.build.result == 'success'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
