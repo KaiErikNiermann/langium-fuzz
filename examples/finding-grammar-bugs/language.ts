@@ -8,7 +8,7 @@
  * A real project would call the `createXServices` function that `langium generate` writes; here the services come
  * straight from the grammar file, so the example needs no generated code.
  */
-import { readFileSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
 import type { AstNode, Reference, ValidationAcceptor } from 'langium';
 import { createServicesForGrammar } from 'langium/grammar';
 import type { LangiumServices } from 'langium/lsp';
@@ -59,7 +59,7 @@ export type Validator = typeof checkNeeds;
 export async function createTasksServices(file: 'tasks.langium' | 'tasks-fixed.langium', validator: Validator): Promise<LangiumServices> {
   // `file` is one of the two grammar files next to this module.
   // eslint-disable-next-line security/detect-non-literal-fs-filename
-  const grammar = readFileSync(new URL(file, import.meta.url), 'utf8');
+  const grammar = await readFile(new URL(file, import.meta.url), 'utf8');
   const services = await createServicesForGrammar({ grammar });
   services.validation.ValidationRegistry.register({ Task: validator });
   return services;
