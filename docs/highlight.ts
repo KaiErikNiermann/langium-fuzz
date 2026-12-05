@@ -93,15 +93,14 @@ const twoslash = transformerTwoslash({
   },
 });
 
-/** One highlighter for the whole build, created on first use. */
-const shared = (() => {
-  let highlighter: Promise<Highlighter> | undefined;
-  return () =>
-    (highlighter ??= createHighlighter({
-      themes: Object.values(THEMES),
-      langs: [...LANGUAGES],
-    }));
-})();
+/**
+ * One highlighter for the whole build, loaded with the module: mdsvex calls
+ * highlighters synchronously, so it has to exist before the first page.
+ */
+const highlighter: Highlighter = await createHighlighter({
+  themes: Object.values(THEMES),
+  langs: [...LANGUAGES],
+});
 
 export interface HighlightOptions {
   /** The rest of the fence's info string; `notwoslash` skips the check. */
@@ -117,12 +116,11 @@ const glyph = (svg: string, state: string) =>
 const COPY_BUTTON = `<button type="button" class="code-copy" aria-label="Copy code" title="Copy code">${glyph(Copy, 'idle')}${glyph(Check, 'done')}${glyph(X, 'failed')}</button>`;
 
 /** `code` as highlighted HTML, in a block with a copy button by default. */
-export async function highlight(
+export function highlight(
   code: string,
   lang: string | null | undefined,
   {meta, copy = true}: HighlightOptions = {}
-): Promise<string> {
-  const highlighter = await shared();
+): string {
   const html = highlighter.codeToHtml(code.trimEnd(), {
     lang: languageOf(lang),
     themes: THEMES,
