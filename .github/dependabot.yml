@@ -1,0 +1,66 @@
+version: 2
+updates:
+  # The pnpm workspace: the library and docs/.
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    groups:
+      langium:
+        patterns:
+          - 'langium'
+          - 'langium-*'
+      lint:
+        patterns:
+          - 'eslint'
+          - 'eslint-*'
+          - '@eslint/*'
+          - 'typescript-eslint'
+          - '@typescript-eslint/*'
+          - 'prettier'
+          - 'prettier-*'
+          - 'stylelint'
+          - 'stylelint-*'
+      docs-site:
+        patterns:
+          - 'svelte'
+          - 'svelte-*'
+          - '@sveltejs/*'
+          - 'vite'
+          - 'tailwindcss'
+          - '@tailwindcss/*'
+          - 'shiki'
+          - '@shikijs/*'
+          - 'typedoc'
+      # Remaining minor and patch bumps batch into one PR per dependency type.
+      dev-dependencies:
+        dependency-type: development
+        update-types:
+          - minor
+          - patch
+      production-dependencies:
+        dependency-type: production
+        update-types:
+          - minor
+          - patch
+
+  # The Poetry venv that runs semgrep.
+  - package-ecosystem: pip
+    directory: /.lint
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 2
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    groups:
+      github-actions:
+        patterns:
+          - '*'
