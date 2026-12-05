@@ -1,2 +1,8 @@
 packages:
   - docs
+
+# typedoc 0.28 asks for minimatch ^10, and no 10.x release has the fixes for
+# GHSA-c859-jr93-m5j4 and GHSA-g3hv-75wg-m249 (fixed in 11.0.8 and 11.0.1).
+# Drop once typedoc depends on minimatch 11.
+overrides:
+  minimatch@10: 11.0.10
