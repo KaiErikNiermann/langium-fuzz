@@ -126,14 +126,12 @@
     <Icon name={THEME_ICON[theme.choice]} />
   </button>
 
-  <!-- TODO: link the GitHub repository here once langium-fuzz has a remote:
   <a
-    href="https://github.com/OWNER/langium-fuzz"
+    href="https://github.com/KaiErikNiermann/langium-fuzz"
     class="grid size-8 shrink-0 place-items-center rounded-sm text-ink-dim hover:bg-raised hover:text-ink"
     aria-label="GitHub repository"
     title="GitHub repository"
   >
     <Icon name="github" />
   </a>
-  -->
 </header>
