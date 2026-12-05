@@ -26,10 +26,10 @@ Commit the tarball, so that CI and other checkouts install the same build. Run `
 
 langium-fuzz uses your project's own Langium and fast-check, so the generator reads the same grammar and lexer the language runs with:
 
-| Package      | Range     | Needed for                                     |
-| ------------ | --------- | ---------------------------------------------- |
-| `langium`    | `^4.4.2`  | everything                                     |
-| `fast-check` | `^4.11.0` | everything                                     |
-| `vitest`     | `^5.1.2`  | only `langium-fuzz/vitest`, the `fuzzSuite` helper |
+| Package | Range | Needed for |
+| --- | --- | --- |
+| `langium` | `^4.4.2` | everything |
+| `fast-check` | `^4.11.0` | everything |
+| `vitest` | `^5.1.2` | only `langium-fuzz/vitest`, the `fuzzSuite` helper |
 
 Node needs to be in Langium's own range: `^22.22.2`, `^24.15.0` or `>=26`. The package is ESM only, as Langium is.

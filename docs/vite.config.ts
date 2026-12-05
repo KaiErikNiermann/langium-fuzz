@@ -6,10 +6,7 @@ import adapter from '@sveltejs/adapter-static';
 import {sveltekit} from '@sveltejs/kit/vite';
 import {vitePreprocess} from '@sveltejs/vite-plugin-svelte';
 import tailwindcss from '@tailwindcss/vite';
-import {escapeSvelte, mdsvex, type MdsvexOptions} from 'mdsvex';
-import rehypeSlug from 'rehype-slug';
-import type {Root} from 'hast';
-import {visit} from 'unist-util-visit';
+import {mdsvex, type MdsvexOptions} from 'mdsvex';
 import {defineConfig, type Plugin} from 'vite';
 
 import {highlight} from './highlight.ts';
@@ -30,49 +27,20 @@ function basePath(): '' | `/${string}` {
 
 const BASE = basePath();
 
-/**
- * Markdown links are written from the site root (`/docs/guide/search`);
- * this puts the base path in front, so they work when the site is served
- * from a subfolder. The prerender crawl fails the build on any that break.
- */
-function prefixLinks(tree: Root): void {
-  visit(tree, 'element', (node) => {
-    const href = node.properties['href'];
-    if (typeof href === 'string' && /^\/(?!\/)/.test(href)) {
-      node.properties['href'] = `${BASE}${href}`;
-    }
-  });
-}
-
-const rehypeBaseLinks = () => prefixLinks;
-
-/**
- * Puts each table in a box that scrolls sideways on its own, so a table
- * wider than a phone does not make the whole page scroll. The table keeps
- * `display: table` (and its semantics); only the wrapper scrolls.
- */
-function wrapTables(tree: Root): void {
-  visit(tree, 'element', (node, index, parent) => {
-    if (!parent || index === undefined || node.tagName !== 'table') return;
-    parent.children[index] = {
-      type: 'element',
-      tagName: 'div',
-      properties: {className: ['table-scroll']},
-      children: [node],
-    };
-    return 'skip';
-  });
-}
-
-const rehypeScrollTables = () => wrapTables;
-
 const mdsvexOptions: MdsvexOptions = {
   extensions: ['.md'],
-  highlight: {
-    highlighter: async (code, lang, meta) =>
-      `{@html \`${escapeSvelte(await highlight(code, lang, meta ? {meta} : {}))}\`}`,
-  },
-  rehypePlugins: [rehypeSlug, rehypeBaseLinks, rehypeScrollTables],
+  // Fenced blocks only; inline code stays plain. mdsvex escapes the HTML for Svelte.
+  highlight: (code, {lang, meta, inline}) =>
+    inline ? null : highlight(code, lang, {meta}),
+  // Markdown links are written from the site root (`/docs/guide/limits`): put
+  // the base path in front, so they work when the site is served from a
+  // subfolder. The prerender crawl fails the build on any that break.
+  ...(BASE !== '' && {links: {base: BASE}}),
+  heading_ids: true,
+  // The pages were written for mdsvex 0.x, which had smart punctuation on.
+  smart_punctuation: true,
+  // Element replacements (a table that scrolls on its own, see Table.svelte).
+  components: new URL('src/lib/markdown/index.ts', import.meta.url),
 };
 
 const QUERY = '?highlight';
@@ -102,7 +70,7 @@ function highlightImports(): Plugin {
       const file = id.slice(VIRTUAL.length, -SUFFIX.length);
       this.addWatchFile(file);
       const own = file.startsWith(path.join(root, 'src') + path.sep);
-      const html = await highlight(
+      const html = highlight(
         await readFile(file, 'utf8'),
         path.extname(file).slice(1),
         own ? {} : {meta: 'notwoslash'}
@@ -123,10 +91,11 @@ const repository = path.resolve(root, '..');
 export default defineConfig({
   plugins: [
     highlightImports(),
+    mdsvex(mdsvexOptions),
     tailwindcss(),
     sveltekit({
       extensions: ['.svelte', '.md'],
-      preprocess: [vitePreprocess(), mdsvex(mdsvexOptions)],
+      preprocess: [vitePreprocess()],
       // Runes for the site's own components; packages compile as they ship.
       dynamicCompileOptions: ({filename}) =>
         filename.startsWith(path.join(root, 'src') + path.sep)

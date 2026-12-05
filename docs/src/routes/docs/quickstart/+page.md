@@ -57,10 +57,10 @@ The test's error says what went wrong with that document; here, the parser expec
 
 The seed is fixed by default, so the suite tests the same inputs on every run and a failure in CI reproduces locally. Two environment variables change that without editing the test:
 
-| Variable            | Default    | Meaning                                              |
-| ------------------- | ---------- | ---------------------------------------------------- |
-| `LANGIUM_FUZZ_RUNS` | `200`      | runs per property                                    |
-| `LANGIUM_FUZZ_SEED` | `20261204` | the seed; `random` picks a new one on every run      |
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `LANGIUM_FUZZ_RUNS` | `200` | runs per property |
+| `LANGIUM_FUZZ_SEED` | `20261204` | the seed; `random` picks a new one on every run |
 
 A longer search, for a nightly job or before a release:
 

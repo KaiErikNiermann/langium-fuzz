@@ -4,13 +4,13 @@
 
 ## The fuzz target
 
-| Field       | Turns on                                                           |
-| ----------- | ------------------------------------------------------------------ |
-| `services`  | the parser properties; required                                    |
+| Field | Turns on |
+| --- | --- |
+| `services` | the parser properties; required |
 | `generator` | options for the generated documents, see [the generator](/docs/guide/generator) |
-| `corpus`    | the corpus property, and the corpus as a seed for mutation         |
-| `format`    | the formatter properties                                           |
-| `lsp`       | the language server property; needs full `LangiumServices`         |
+| `corpus` | the corpus property, and the corpus as a seed for mutation |
+| `format` | the formatter properties |
+| `lsp` | the language server property; needs full `LangiumServices` |
 
 Pass the language's own services, from its generated module, so that a custom `TokenBuilder`, scope provider or validator is what gets tested. `createServicesForGrammar` from `langium/grammar` also works, for a grammar with no generated code yet.
 
@@ -32,13 +32,13 @@ for (const {name, property} of fuzzProperties({services})) {
 
 ## Parser properties
 
-| Property                                 | Input                                                                                    | Fails when                  |
-| ---------------------------------------- | ---------------------------------------------------------------------------------------- | --------------------------- |
-| parse never throws on arbitrary text     | any string up to 400 characters, lone surrogates included                                 | the parser throws           |
-| parse never throws on token soup         | keywords, terminal values and separators in random order                                  | the parser throws           |
-| parse never throws on mutated documents  | generated and corpus documents with one to four edits                                     | the parser throws           |
-| generated documents parse without errors | grammar-derived documents                                                                 | any lexer or parser error   |
-| corpus documents parse without errors    | every `corpus` document                                                                   | any lexer or parser error   |
+| Property | Input | Fails when |
+| --- | --- | --- |
+| parse never throws on arbitrary text | any string up to 400 characters, lone surrogates included | the parser throws |
+| parse never throws on token soup | keywords, terminal values and separators in random order | the parser throws |
+| parse never throws on mutated documents | generated and corpus documents with one to four edits | the parser throws |
+| generated documents parse without errors | grammar-derived documents | any lexer or parser error |
+| corpus documents parse without errors | every `corpus` document | any lexer or parser error |
 
 A parse that reports errors is fine for the first three: they check that the parser and its error recovery never crash.
 
@@ -46,18 +46,18 @@ A parse that reports errors is fine for the first three: they check that the par
 
 ## Formatter properties
 
-| Property                          | Input                            | Fails when                                      |
-| --------------------------------- | -------------------------------- | ----------------------------------------------- |
-| format is idempotent              | generated and corpus documents   | formatting the output changes it again          |
-| format changes layout only        | generated and corpus documents   | the sequence of non-hidden tokens changes       |
-| format never throws on broken input | mutated documents and token soup | the formatter throws                          |
+| Property | Input | Fails when |
+| --- | --- | --- |
+| format is idempotent | generated and corpus documents | formatting the output changes it again |
+| format changes layout only | generated and corpus documents | the sequence of non-hidden tokens changes |
+| format never throws on broken input | mutated documents and token soup | the formatter throws |
 
 `format` is any `(text) => string | Promise<string>`. `langiumFormatter(services, options)` wraps the language's Langium `Formatter` service, with four-space indentation unless `options` says otherwise.
 
 ## Language server properties
 
-| Property                                       | Input                            | Fails when                                                          |
-| ---------------------------------------------- | -------------------------------- | ------------------------------------------------------------------- |
-| build, validation and completion never throw   | generated and broken documents   | linking, scoping, validation or completion at a random offset throws |
+| Property | Input | Fails when |
+| --- | --- | --- |
+| build, validation and completion never throw | generated and broken documents | linking, scoping, validation or completion at a random offset throws |
 
 Langium catches an exception thrown by a validation check or while resolving a reference and reports it as a diagnostic whose message starts with "An error occurred", so the build itself never throws. The property fails on such a diagnostic too: a validator that reads `reference.ref` without checking that the reference resolved is the usual cause.
