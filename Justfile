@@ -247,7 +247,9 @@ watch-release tag="":
     if [ -z "$run" ]; then echo "error: no release run for $tag after 5 minutes" >&2; exit 1; fi
     gh run watch "$run" -R {{ repo }} --exit-status --interval 30
     asset="langium-fuzz-${tag#v}.tgz"
-    if gh release view "$tag" -R {{ repo }} --json assets --jq '.assets[].name' | grep -Fxq -- "$asset"; then
+    # Captured first: under pipefail, `gh ... | grep -q` fails when grep exits before gh is done writing.
+    assets=$(gh release view "$tag" -R {{ repo }} --json assets --jq '.assets[].name')
+    if grep -Fxq -- "$asset" <<<"$assets"; then
       echo "$tag has $asset attached"
     else
       echo "error: the release run passed but $tag has no $asset" >&2
