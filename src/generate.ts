@@ -45,7 +45,7 @@ export interface GrammarArbitraryOptions {
    * what the lexer disagrees with, see {@link inspectGrammarArbitrary}.
    */
   readonly checkTokens?: boolean;
-  /** fast-check depth bias for alternatives and repetitions. Default `small`. */
+  /** fast-check depth bias for alternatives, optional elements and repetitions. Default `small`. */
   readonly depthSize?: fc.DepthSize;
 }
 
@@ -275,14 +275,11 @@ class Builder {
     const operand = this.bare(rule.call, context);
     if (operand === undefined) return undefined;
     const operators = rule.operators.precedences.flatMap((level) => level.operators.map((op) => this.keyword(op.value)));
-    const tail = fc.array(
+    const tail = this.repeat(
       fc.tuple(fc.oneof(...operators), operand).map(([op, right]) => [...op, ...right]),
-      {
-        maxLength: this.maxRepeat,
-        depthIdentifier: this.depthIdentifier,
-      },
+      0,
     );
-    return fc.tuple(operand, tail).map(([head, rest]) => [...head, ...flat(rest)]);
+    return fc.tuple(operand, tail).map(([head, rest]) => [...head, ...rest]);
   }
 
   /** An element with its cardinality applied; `undefined` when it cannot be derived here. */
@@ -295,14 +292,35 @@ class Builder {
       case '?':
         return inner === undefined
           ? fc.constant(EMPTY)
-          : fc.oneof({ depthSize: this.depthSize, depthIdentifier: this.depthIdentifier }, fc.constant(EMPTY), inner);
+          : fc.oneof({ depthSize: this.depthSize, depthIdentifier: this.depthIdentifier, withCrossShrink: true }, fc.constant(EMPTY), inner);
       case '*':
       case '+': {
         if (inner === undefined) return element.cardinality === '*' ? fc.constant(EMPTY) : undefined;
-        const minLength = element.cardinality === '+' ? 1 : 0;
-        return fc.array(inner, { minLength, maxLength: Math.max(minLength, this.maxRepeat), depthIdentifier: this.depthIdentifier }).map(flat);
+        return this.repeat(inner, element.cardinality === '+' ? 1 : 0);
       }
     }
+  }
+
+  /**
+   * `minLength` to `maxRepeat` repetitions of `item`, fewer the deeper the generation is.
+   *
+   * `fc.array` does not shorten with depth (its `depthIdentifier` only adds to the depth), so a
+   * rule that recurses through a loop would branch as much at depth 10 as at depth 1, and the
+   * document grows exponentially with depth. The shortest choice goes first in a depth-biased
+   * `fc.oneof`, which picks it more often the deeper it is.
+   */
+  private repeat(item: TokensArb, minLength: 0 | 1): TokensArb {
+    const maxLength = Math.max(minLength, this.maxRepeat);
+    const shortest = minLength === 0 ? fc.constant(EMPTY) : item;
+    if (maxLength === minLength) return shortest;
+    const longer = fc.array(item, { minLength: minLength + 1, maxLength, depthIdentifier: this.depthIdentifier }).map(flat);
+    // Weighted so that near the top the shortest choice is about as likely as a length of 0 (or 1)
+    // was from a plain fc.array; the depth bias then adds to its weight exponentially in depth.
+    return fc.oneof(
+      { depthSize: this.depthSize, depthIdentifier: this.depthIdentifier, withCrossShrink: true },
+      { arbitrary: shortest, weight: 1 },
+      { arbitrary: longer, weight: maxLength - minLength },
+    );
   }
 
   private bare(element: GrammarAST.AbstractElement, context: Context): TokensArb | undefined {

@@ -91,3 +91,19 @@ hidden terminal WS: /\s+/;
 hidden terminal COMMENT: /%[^\n\r]*/;
 terminal WORD: /[a-z][a-z%]*/;
 `;
+
+/**
+ * Recursion through nested `*` loops (`R1` calls `R1` inside two of them), drawn by the grammar
+ * generator in test/meta. Before repetitions were depth-biased, its tenth document exhausted a
+ * 1.5 GB heap.
+ */
+export const EXPLOSIVE = String.raw`grammar Generated
+entry Model: ('k0' name=ID)? ('k1' ('k2' (('k3' f0=R0) & ('k4' '[' f1=R0) & ('k5' )) | '='  | '<' ('>' f2=ID | '|' )?))? ('k10' f3=[R1:ID] | '?' f4?='}' ('-' )* ('k13' 'is')*) (('!@' ('k15' f5=[R1:ID] (('k16' f6=R0 f7=ID ':') & ('!*' )) ('!+' (('!=' ':') & ('!<' 'to')) | '!>' ('!|' '.' f8=[R1:ID] (('k23' (('k24' '.' '[') & ('!-' f9+=R1<true, false> ':') & ('k26' ))) & ('@@' ';') & ('k28' f10=[R1:ID])) | 'k29' f11=[R0:ID] | 'k30' ) ('k31' )* f12=R0))?) & ('k32' ('k33' ';' f13+=R0 | '@>' ) ('k35' f14=[R1:ID] ('@~' ':' f15+=R0 ':' | '@?' ':' | '@-' '[')? ('k39' '}' f16+=ID ')' | 'k40' ']' ('k41' f17=R0 f18+=HEX | 'k42'  | 'k43' (('k44' ) & ('k45' f19=[R1:ID] (('k46' f20+=ID f21+=HEX ',') & ('^>' f22=R0 (('^|' f23?=';') & ('^~' '[' '[' (('^?' ) & ('^-' ';') & ('k52' f24=R1<false, false> '(')))))) f25+=HEX) & ('k53' f26=[R0:ID] ':')) ';' '[') | '&^' ('&&'  | 'k56' f27=R0 | '&+' )? ('&=' f28?=';' ':' f29+=R0 | '&<' ('&>' ',')* ']'))? | '&|' ) ('&~' ',' '}')*));
+R0: 'r0' name=ID ('&?' ('&-' ':' ('*!' 'to' ':' ':' | 'k66' f0=R0 | 'k67' )? ',' | 'k68' ('k69'  | '*+' f1+=R1<true, true>) | '*=' ('k72' ':' f2?=':')?) | 'k73'  | '*|' ) f3?='{' f4+=HEX;
+R1<P0, P1>: 'r1' name=ID ':' ':' (('k75' ('k76' ('k77'  | <!P0> 'k78' '}' f0=[R0:ID]) ')' ('k79' (('k80' f1?=';' f2=R1<true, false> f3=[R0:ID]) & ('k81' (('k82' f4=[R1:ID] ':' '.') & ('k83' ':' '(' 'to') & ('k84' ':' ']')) ('k85' ':' ':' | <!P0> 'k86' '{' f5=R0 | <!P0> 'k87' f6?=',' '[')? f7=R1<false, false>)))*)* '}') & ('+~' ) & ('k89' )) (('+-' (('=!' ) & ('=@' f8?='{' (('k93' ) & ('k94' 'is' (('k95' 'is' ('k96' '(' ('k97' ':')+ f9?='[' | <P0> 'k98'  | <!P0> 'k99' ('=|'  | <!P0> 'k101' f10+=R1<false, false> '('))?) & ('k102' ':' f11=[R0:ID] f12=[R0:ID]) & ('k103' ('k104'  | <!P1> 'k105'  | <!P1> 'k106' )? ')')) ('<&' )?)) ']') & ('<*' )) '}') & ('k109' ));
+hidden terminal WS: /[ \t]+/;
+hidden terminal NL: /\r?\n/;
+terminal ID: /[_a-zA-Z][\w_]*/;
+terminal HEX: /#[0-9a-f]{3}(?![0-9a-z])/;
+hidden terminal PCT_COMMENT: /%[^\n\r]*/;
+`;

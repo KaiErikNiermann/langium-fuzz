@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, expect, test } from 'vitest';
 import { grammarArbitrary, type GeneratedDocument, type Layout, type LexedToken } from '../src/index.ts';
-import { GRAMMARS, services } from './grammars.ts';
+import { EXPLOSIVE, GRAMMARS, services } from './grammars.ts';
 
 const SEED = 4242;
 const SAMPLES = 400;
@@ -115,6 +115,13 @@ describe('shrinking', () => {
     );
     expect(result.failed).toBe(true);
     const [counterexample] = result.counterexample ?? [];
-    expect(counterexample?.tokens.map((token) => token.text)).toEqual(['item', '_', '{', '0', '*', '0', ';', '}']);
+    expect(counterexample?.tokens.map((token) => token.text)).toEqual(['item', 'a', '{', '0', '*', '0', ';', '}']);
   });
+});
+
+test('a grammar that recurses through nested loops gives documents of bounded size', async () => {
+  // After the fix, 2000 documents at the default depth bias had at most 953 tokens.
+  const generated = grammarArbitrary(await services(EXPLOSIVE), { checkTokens: false });
+  const sizes = fc.sample(generated.document, { numRuns: 300, seed: 1 }).map((doc) => doc.tokens.length);
+  expect(Math.max(...sizes)).toBeLessThan(1000);
 });
