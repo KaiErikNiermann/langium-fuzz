@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { AstUtils, GrammarAST, GrammarUtils, type Grammar, type Lexer } from 'langium';
 import { Heights, isExpandable, type ExpandableRule } from './heights.ts';
-import { lex, lexesAs, lexesAsHidden, sameTokens, type LexedToken } from './lexing.ts';
+import { lex, lexesAs, lexesAsHidden, sameTokens, startsWithTokens, type LexedToken } from './lexing.ts';
 import { generable } from './regex.ts';
 
 /** One token of a generated document, with the layout (whitespace, comments) printed before it. */
@@ -226,24 +226,34 @@ class Builder {
    * token. The document-level filter would drop such documents, most of them under the noisy
    * layout on some grammars. Other layouts stay as generated, and a document whose layout no plain
    * separator fixes is left to that filter.
+   *
+   * Each pair is lexed with the next token after it as right context, since a lookahead terminal
+   * only lexes with what follows it (`$key` before its `:`); only the pair itself must read back.
+   * The pairs are fitted from the end, so that the context's lead is the one the document gets.
    */
   fitLayout(tokens: Tokens, trail: string): GeneratedDocument {
-    const fitted = tokens.map((token, i) => {
+    const fitted = [...tokens];
+    for (let i = tokens.length - 1; i > 0; i -= 1) {
       const previous = tokens[i - 1];
-      if (previous === undefined) return token;
-      const lead = this.fit(token.lead, [previous, token]);
-      return lead === token.lead ? token : { ...token, lead };
-    });
+      const token = tokens[i];
+      if (previous === undefined || token === undefined) continue;
+      const lead = this.fit(token.lead, previous, { after: token, next: fitted[i + 1] });
+      if (lead !== token.lead) fitted[i] = { ...token, lead };
+    }
     const last = tokens.at(-1);
-    return toDocument(fitted, last === undefined ? trail : this.fit(trail, [last]));
+    return toDocument(fitted, last === undefined ? trail : this.fit(trail, last));
   }
 
-  /** `layout` if the lexer reads `before`, `layout` and `after` back as the same tokens, else a plain separator that does. */
-  private fit(layout: string, [before, after]: readonly [LexedToken, LexedToken?]): string {
+  /**
+   * `layout` if the lexer reads `before`, `layout` and `after` back as the same two tokens when the
+   * `next` token and its lead follow them, else a plain separator that does.
+   */
+  private fit(layout: string, before: LexedToken, { after, next }: { readonly after?: LexedToken; readonly next?: GeneratedToken | undefined } = {}): string {
+    const expected = after === undefined ? [before] : [before, after];
+    const context = next === undefined ? '' : next.lead + next.text;
     const keeps = (candidate: string): boolean => {
-      const expected = after === undefined ? [before] : [before, after];
-      const lexed = lex(this.lexer, before.text + candidate + (after?.text ?? ''));
-      return lexed !== undefined && sameTokens(lexed, expected);
+      const pair = before.text + candidate + (after?.text ?? '');
+      return startsWithTokens(this.lexer, pair + context, pair.length, expected);
     };
     if (keeps(layout)) return layout;
     // Start the search at a position derived from the dropped layout, so that repaired

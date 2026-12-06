@@ -2,7 +2,7 @@ import fc from 'fast-check';
 import { describe, expect, test } from 'vitest';
 import { grammarArbitrary, inspectGrammarArbitrary } from '../src/index.ts';
 import { generable } from '../src/regex.ts';
-import { ABSORBING, LOOKAROUND, MERGING, SHADOWED, services } from './grammars.ts';
+import { ABSORBING, LOOKAHEAD_AFTER, LOOKAROUND, MERGING, SHADOWED, services } from './grammars.ts';
 
 describe('generable', () => {
   test.each([
@@ -58,8 +58,11 @@ describe('terminals with lookarounds', () => {
   });
 });
 
-test('noisy layout does not print a comment where the token before it would absorb it', async () => {
-  const language = await services(ABSORBING);
+test.each([
+  ['does not print a comment where the token before it would absorb it', ABSORBING],
+  ['repairs the layout before a lookahead terminal, with what follows it as context', LOOKAHEAD_AFTER],
+])('noisy layout %s', async (_, grammar) => {
+  const language = await services(grammar);
   expect(inspectGrammarArbitrary(language, { layout: 'noisy' }, 300).rejected).toBe(0);
   const texts = fc.sample(grammarArbitrary(language, { layout: 'noisy' }).text, { numRuns: 300, seed: 1 });
   expect(texts.some((text) => text.includes('%'))).toBe(true);

@@ -93,6 +93,19 @@ terminal WORD: /[a-z][a-z%]*/;
 `;
 
 /**
+ * Lookahead terminals after a keyword that a comment would join: the layout before each `$key`
+ * can only be checked with the `:` after it (drawn by the grammar generator in test/meta).
+ */
+export const LOOKAHEAD_AFTER = String.raw`grammar LookaheadAfter
+entry Model: (items+=Item)*;
+Item: 'is' first=KEY ':' second=KEY ':' name=WORD;
+hidden terminal WS: /\s+/;
+hidden terminal COMMENT: /%[^\n\r]*/;
+terminal KEY: /\$[a-z]+(?=[ \t]*:)/;
+terminal WORD: /[a-z][a-z%]*/;
+`;
+
+/**
  * Recursion through nested `*` loops (`R1` calls `R1` inside two of them), drawn by the grammar
  * generator in test/meta. Before repetitions were depth-biased, its tenth document exhausted a
  * 1.5 GB heap.

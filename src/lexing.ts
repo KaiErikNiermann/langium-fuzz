@@ -26,3 +26,24 @@ export function lexesAsHidden(lexer: Lexer, text: string): boolean {
 export function sameTokens(a: readonly LexedToken[], b: readonly LexedToken[]): boolean {
   return a.length === b.length && a.every((token, i) => token.type === b[i]?.type && token.text === b[i].text);
 }
+
+/**
+ * Whether the tokens of `text` that start before offset `end` are exactly `expected`, none of them
+ * runs past `end`, and the lexer reports no error before it.
+ *
+ * What follows `end` is context, there for terminals that look ahead past their own text; how it
+ * lexes is not checked.
+ */
+export function startsWithTokens(lexer: Lexer, text: string, end: number, expected: readonly LexedToken[]): boolean {
+  const result = lexer.tokenize(text);
+  if (result.errors.some((error) => error.offset < end)) return false;
+  const tokens = result.tokens.filter((token) => token.startOffset < end);
+  const contained = tokens.every((token) => (token.endOffset ?? token.startOffset) < end);
+  return (
+    contained &&
+    sameTokens(
+      tokens.map((token) => ({ text: token.image, type: token.tokenType.name })),
+      expected,
+    )
+  );
+}
