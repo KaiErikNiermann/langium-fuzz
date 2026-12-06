@@ -138,8 +138,6 @@ class Builder {
   readonly separator: fc.Arbitrary<string>;
   /** Whitespace runs the lexer hides, in order of preference. */
   private readonly plain: readonly string[];
-  /** Terminals whose regex has lookarounds, so whether they lex depends on their neighbours. */
-  private readonly contextual = new Set<string>();
   readonly terminalValues = new Map<string, fc.Arbitrary<string>>();
   readonly warnings: string[] = [];
 
@@ -180,7 +178,6 @@ class Builder {
     if (known !== undefined) return known;
     const override = this.options.terminals?.[rule.name];
     const { regex, exact } = generable(GrammarUtils.terminalRegex(rule));
-    if (!exact) this.contextual.add(rule.name);
     const base = override ?? fc.stringMatching(anchored(regex));
     const values = this.checked(base, rule.name, exact || override !== undefined, (text) => lexesAs(this.lexer, text, rule.name));
     this.terminalValues.set(rule.name, values);
@@ -219,31 +216,41 @@ class Builder {
   }
 
   /**
-   * `tokens` with each layout between a contextual terminal and its neighbour replaced, where it
-   * breaks the pair, by a plain separator that keeps it.
+   * The document printed from `tokens` and `trail`, with each layout that breaks the tokens
+   * around it (a pair, or the last token and the trail) replaced by a plain separator that keeps
+   * them.
    *
-   * A terminal ending in `(?=[ \t]*:)` stops lexing once a newline or comment comes before the
-   * `:`, and the document-level filter would drop most noisy documents of such a grammar. Only
-   * the layouts that break a pair change; a document whose layout no plain separator fixes is
-   * left to that filter.
+   * A layout breaks a pair when the lexer no longer reads the two tokens back: a terminal ending
+   * in `(?=[ \t]*:)` stops lexing once a newline or comment comes before the `:`, and a comment
+   * printed right after a token whose terminal accepts the comment's first character joins that
+   * token. The document-level filter would drop such documents, most of them under the noisy
+   * layout on some grammars. Other layouts stay as generated, and a document whose layout no plain
+   * separator fixes is left to that filter.
    */
-  fitLayout(tokens: Tokens): Tokens {
-    if (this.contextual.size === 0) return tokens;
-    return tokens.map((token, i) => {
+  fitLayout(tokens: Tokens, trail: string): GeneratedDocument {
+    const fitted = tokens.map((token, i) => {
       const previous = tokens[i - 1];
-      if (previous === undefined || !(this.contextual.has(previous.type) || this.contextual.has(token.type))) return token;
-      const keeps = (lead: string): boolean => {
-        const lexed = lex(this.lexer, previous.text + lead + token.text);
-        return lexed !== undefined && sameTokens(lexed, [previous, token]);
-      };
-      if (keeps(token.lead)) return token;
-      // Start the search at a position derived from the dropped layout, so that repaired
-      // layouts still vary between documents.
-      const start = token.lead.length % Math.max(1, this.plain.length);
-      const candidates = [...this.plain.slice(start), ...this.plain.slice(0, start), ''];
-      const lead = candidates.find((candidate) => keeps(candidate));
-      return lead === undefined ? token : { ...token, lead };
+      if (previous === undefined) return token;
+      const lead = this.fit(token.lead, [previous, token]);
+      return lead === token.lead ? token : { ...token, lead };
     });
+    const last = tokens.at(-1);
+    return toDocument(fitted, last === undefined ? trail : this.fit(trail, [last]));
+  }
+
+  /** `layout` if the lexer reads `before`, `layout` and `after` back as the same tokens, else a plain separator that does. */
+  private fit(layout: string, [before, after]: readonly [LexedToken, LexedToken?]): string {
+    const keeps = (candidate: string): boolean => {
+      const expected = after === undefined ? [before] : [before, after];
+      const lexed = lex(this.lexer, before.text + candidate + (after?.text ?? ''));
+      return lexed !== undefined && sameTokens(lexed, expected);
+    };
+    if (keeps(layout)) return layout;
+    // Start the search at a position derived from the dropped layout, so that repaired
+    // layouts still vary between documents.
+    const start = layout.length % Math.max(1, this.plain.length);
+    const candidates = [...this.plain.slice(start), ...this.plain.slice(0, start), ''];
+    return candidates.find((candidate) => keeps(candidate)) ?? layout;
   }
 
   private token(type: string, text: fc.Arbitrary<string>): TokensArb {
@@ -407,7 +414,7 @@ function unfiltered(services: LanguageServices, options: GrammarArbitraryOptions
   for (const rule of services.Grammar.rules) {
     if (GrammarAST.isTerminalRule(rule) && !rule.hidden && !rule.fragment) builder.terminal(rule);
   }
-  return { builder, documents: fc.tuple(arbitrary, builder.separator).map(([tokens, trail]) => toDocument(builder.fitLayout(tokens), trail)) };
+  return { builder, documents: fc.tuple(arbitrary, builder.separator).map(([tokens, trail]) => builder.fitLayout(tokens, trail)) };
 }
 
 /**

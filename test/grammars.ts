@@ -82,3 +82,12 @@ hidden terminal WS: /\s+/;
 terminal INT: /[0-9]+/;
 terminal ID: /[a-z0-9][a-z0-9]*/;
 `;
+
+/** A comment character that a terminal also accepts: a comment printed right after a token joins it (as in vscode-ott). */
+export const ABSORBING = String.raw`grammar Absorbing
+entry Model: (items+=Item)*;
+Item: 'item' name=WORD;
+hidden terminal WS: /\s+/;
+hidden terminal COMMENT: /%[^\n\r]*/;
+terminal WORD: /[a-z][a-z%]*/;
+`;
