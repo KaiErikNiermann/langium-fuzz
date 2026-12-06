@@ -68,6 +68,10 @@ duplication:
 dogfood +grammars:
     node scripts/dogfood.ts "$@"
 
+# Stress-test the generator on N generated grammars (seed: LANGIUM_FUZZ_META_SEED, "random" for a fresh one)
+fuzz-meta runs="300":
+    LANGIUM_FUZZ_META_RUNS="$1" pnpm exec vitest run test/meta.test.ts
+
 # Pack the library into PROJECT/vendor/ for a project to depend on
 vendor project: build
     scripts/vendor.sh "{{ project }}"
