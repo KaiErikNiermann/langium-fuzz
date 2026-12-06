@@ -68,6 +68,8 @@ Unless `generator.layout` is set, half the generated documents use the noisy lay
 
 The formatter properties need `format`. Use `langiumFormatter(services)` for a Langium `Formatter` service, or pass any `(text) => string | Promise<string>`. The last property needs `lsp: true` and full `LangiumServices`.
 
+Where a line break is a token rather than hidden (a newline that ends a statement, as in shell-like languages), a formatter that adds the final newline or drops blank lines changes the non-hidden tokens. Name such token types in `layoutTokens` (e.g. `['NL']`): "format changes layout only" then ignores them at the start and end of the document and reads each run of them as one, so it still fails when the formatter joins two statements or splits one.
+
 Runs and seed: `LANGIUM_FUZZ_RUNS` (default 200) and `LANGIUM_FUZZ_SEED`. The seed is fixed by default so CI is reproducible; `random` gives a fresh seed per run.
 
 "Generated documents parse without errors" also reports grammars that accept a token sequence their LL parser cannot follow. One example is an optional trailing element that greedily consumes the start of the next repetition: in `D: a=Name ('left' b=Name?)`, the parse of `x left y left z` is ambiguous at `y`. Such a report is a real finding about the grammar, even when users never write that input.

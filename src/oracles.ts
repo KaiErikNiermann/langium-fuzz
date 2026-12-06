@@ -5,7 +5,7 @@ import { clearDocuments, parseHelper } from 'langium/test';
 import { TextDocument } from 'vscode-languageserver-textdocument';
 import type { Diagnostic, FormattingOptions } from 'vscode-languageserver-types';
 import { grammarArbitrary, type GrammarArbitraryOptions } from './generate.ts';
-import { lex, sameTokens } from './lexing.ts';
+import { lex, sameTokens, withoutLayout } from './lexing.ts';
 import { mutated, tokenSoup } from './mutate.ts';
 
 /** Formats a document's text; return the input unchanged when there is nothing to do. */
@@ -20,6 +20,13 @@ export interface FuzzTarget {
   readonly corpus?: readonly string[];
   /** The language's formatter; enables the formatter oracles. See {@link langiumFormatter}. */
   readonly format?: Format;
+  /**
+   * Non-hidden token types that are layout as well, such as a newline token that ends a
+   * statement. "format changes layout only" lets the formatter add or remove them at the start
+   * and end of the document and change a run of them to a run of another length, but not add one
+   * between two other tokens or remove the last one between them.
+   */
+  readonly layoutTokens?: readonly string[];
   /**
    * Also build documents through the workspace (linking, scoping, validation) and ask for
    * completion at a random offset, checking that none of it throws. Needs full LSP services.
@@ -87,7 +94,13 @@ export function langiumFormatter(services: LangiumServices, options: FormattingO
     });
 }
 
-function formatterProperties(services: LangiumCoreServices, format: Format, valid: fc.Arbitrary<string>, broken: fc.Arbitrary<string>): NamedProperty[] {
+function formatterProperties(
+  services: LangiumCoreServices,
+  format: Format,
+  { valid, broken, layoutTokens }: { readonly valid: fc.Arbitrary<string>; readonly broken: fc.Arbitrary<string>; readonly layoutTokens: readonly string[] },
+): NamedProperty[] {
+  const layout = new Set(layoutTokens);
+  const significant = (text: string, role: string): readonly { text: string; type: string }[] => withoutLayout(tokensOf(services, text, role), layout);
   return [
     {
       name: 'format is idempotent',
@@ -104,7 +117,7 @@ function formatterProperties(services: LangiumCoreServices, format: Format, vali
       name: 'format changes layout only',
       property: fc.asyncProperty(valid, async (text) => {
         const formatted = await format(text);
-        if (!sameTokens(tokensOf(services, text, 'input'), tokensOf(services, formatted, 'formatted output'))) {
+        if (!sameTokens(significant(text, 'input'), significant(formatted, 'formatted output'))) {
           throw new Error(`format changed the token sequence\n  x:         ${JSON.stringify(text)}\n  formatted: ${JSON.stringify(formatted)}`);
         }
       }),
@@ -205,7 +218,8 @@ export function fuzzProperties(target: FuzzTarget): NamedProperty[] {
       }),
     });
   }
-  if (target.format !== undefined) properties.push(...formatterProperties(services, target.format, seeds, broken));
+  if (target.format !== undefined)
+    properties.push(...formatterProperties(services, target.format, { valid: seeds, broken, layoutTokens: target.layoutTokens ?? [] }));
   if (target.lsp === true) properties.push(...lspProperties(services, fc.oneof(documents, broken)));
   return properties;
 }

@@ -23,6 +23,20 @@ export function lexesAsHidden(lexer: Lexer, text: string): boolean {
   return lex(lexer, text)?.length === 0;
 }
 
+/**
+ * `tokens` with the tokens whose type is in `layout` treated as layout: dropped at the start and
+ * the end, each run of them read as one, and compared by type only (`\r\n` and `\n` alike).
+ */
+export function withoutLayout(tokens: readonly LexedToken[], layout: ReadonlySet<string>): LexedToken[] {
+  const kept: LexedToken[] = [];
+  for (const token of tokens) {
+    if (!layout.has(token.type)) kept.push(token);
+    else if (kept.length > 0 && kept.at(-1)?.type !== token.type) kept.push({ text: '', type: token.type });
+  }
+  while (kept.length > 0 && layout.has(kept.at(-1)?.type ?? '')) kept.pop();
+  return kept;
+}
+
 export function sameTokens(a: readonly LexedToken[], b: readonly LexedToken[]): boolean {
   return a.length === b.length && a.every((token, i) => token.type === b[i]?.type && token.text === b[i].text);
 }

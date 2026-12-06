@@ -3,7 +3,7 @@ import type { AstNode, LangiumCoreServices, Reference } from 'langium';
 import { createServicesForGrammar } from 'langium/grammar';
 import { describe, expect, test, vi } from 'vitest';
 import { fuzzProperties, lex, type Format, type FuzzTarget } from '../src/index.ts';
-import { GRAMMARS, services } from './grammars.ts';
+import { GRAMMARS, LINES, services } from './grammars.ts';
 
 const PARAMETERS = { seed: 7, numRuns: 150 };
 
@@ -53,6 +53,31 @@ describe('a correct language passes every property', () => {
     const results = await outcomes({ services: language, format: canonicalFormat(language), lsp: true, corpus: [''] });
     expect(results).toEqual(Object.fromEntries(Object.keys(results).map((name) => [name, true])));
     expect(Object.keys(results)).toHaveLength(9);
+  });
+});
+
+/** For the LINES grammar: one statement line per line, blanks trimmed, empty lines dropped, one final newline. */
+const byLines: Format = (text) => {
+  const lines = text
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => line !== '');
+  return lines.length === 0 ? '' : `${lines.join('\n')}\n`;
+};
+
+describe('newline tokens declared as layout', () => {
+  test('a formatter that drops blank lines and ends the file with a newline changes layout only', async () => {
+    const language = await services(LINES);
+    const undeclared = await outcomes({ services: language, format: byLines });
+    const declared = await outcomes({ services: language, format: byLines, layoutTokens: ['NL'] });
+    expect(undeclared['format changes layout only']).toBe(false);
+    expect(declared['format changes layout only']).toBe(true);
+  });
+
+  test('a formatter that joins two statement lines still changes more than layout', async () => {
+    const language = await services(LINES);
+    const results = await outcomes({ services: language, format: (text) => text.replaceAll(/\r?\n/g, ' '), layoutTokens: ['NL'] });
+    expect(results['format changes layout only']).toBe(false);
   });
 });
 

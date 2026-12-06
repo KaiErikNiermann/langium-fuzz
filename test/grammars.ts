@@ -42,6 +42,16 @@ terminal WORD: /[a-z]+/;
 terminal NUM: /[0-9]+/;
 `;
 
+/** A newline that is a token, not hidden: it ends a statement, as in shell-like languages. */
+export const LINES = String.raw`grammar Lines
+entry Program: (stmts+=Stmt | NL)*;
+Stmt: 'say' name=ID;
+terminal NL: /\r?\n/;
+terminal ID: /[a-z]+/;
+hidden terminal WS: /[ \t]+/;
+hidden terminal SL_COMMENT: /#[^\n\r]*/;
+`;
+
 export const GRAMMARS = { ITEMS, GUARDS, UNORDERED, DENSE } as const;
 
 const cache = new Map<string, Promise<LangiumServices>>();
