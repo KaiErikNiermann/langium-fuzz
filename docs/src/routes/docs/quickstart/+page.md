@@ -34,7 +34,7 @@ Each field after `services` turns on more properties:
 - `format` adds the formatter properties; `langiumFormatter` runs the language's `Formatter` service, and any `(text) => string` function works too;
 - `lsp: true` builds every document through the workspace (linking, scoping, validation) and asks for completion, which needs the full `LangiumServices`.
 
-The [properties guide](/docs/guide/properties) lists what each property checks.
+The [properties guide](/docs/guide/properties) lists what each property checks. For adding a suite to an existing project, including one that already has a fuzzer, and for when langium-fuzz is not worth it, see [integrating into a project](/docs/guide/integration).
 
 ## Run it
 

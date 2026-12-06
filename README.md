@@ -95,6 +95,8 @@ just vendor ../my-language        # writes ../my-language/vendor/langium-fuzz-X.
 
 Then add `"langium-fuzz": "file:vendor/langium-fuzz-X.Y.Z.tgz"` to the project's `devDependencies`.
 
+The documentation's "Integrating into a project" guide covers adding a suite to an existing language, replacing a hand-written fuzzer, triaging the first failures, and when langium-fuzz is not worth adding.
+
 ## Development
 
 `just check` runs formatting, lint, type-check, the tests and the build; the pre-push hook runs it too (`git config core.hooksPath .githooks`). `just dogfood path/to/grammar.langium` samples the generator on a grammar and reports parse failures, lexer rejections and warnings.

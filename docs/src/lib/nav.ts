@@ -53,6 +53,12 @@ export const NAV: readonly NavSection[] = [
           'The standard parser, formatter and language server properties',
       },
       {
+        title: 'Integrating into a project',
+        path: '/docs/guide/integration',
+        summary:
+          'When it is worth it, setup, replacing an existing fuzzer and triaging the first failures',
+      },
+      {
         title: 'Limits',
         path: '/docs/guide/limits',
         summary: 'What the generator and the properties cannot do',
