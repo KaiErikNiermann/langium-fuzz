@@ -136,6 +136,10 @@ class Builder {
   readonly heights: Heights;
   readonly depthIdentifier = fc.createDepthIdentifier();
   readonly separator: fc.Arbitrary<string>;
+  /** Whitespace runs the lexer hides, in order of preference. */
+  private readonly plain: readonly string[];
+  /** Terminals whose regex has lookarounds, so whether they lex depends on their neighbours. */
+  private readonly contextual = new Set<string>();
   readonly terminalValues = new Map<string, fc.Arbitrary<string>>();
   readonly warnings: string[] = [];
 
@@ -151,6 +155,7 @@ class Builder {
     this.maxRepeat = options.maxRepeat ?? 3;
     this.depthSize = options.depthSize ?? 'small';
     this.checkTokens = options.checkTokens ?? true;
+    this.plain = [' ', '\n', '\t', '\r\n', '  '].filter((text) => lexesAsHidden(lexer, text));
     this.separator = this.makeSeparator(options.layout ?? 'space');
     this.names = options.names === undefined ? undefined : fc.constantFrom(...options.names);
   }
@@ -175,6 +180,7 @@ class Builder {
     if (known !== undefined) return known;
     const override = this.options.terminals?.[rule.name];
     const { regex, exact } = generable(GrammarUtils.terminalRegex(rule));
+    if (!exact) this.contextual.add(rule.name);
     const base = override ?? fc.stringMatching(anchored(regex));
     const values = this.checked(base, rule.name, exact || override !== undefined, (text) => lexesAs(this.lexer, text, rule.name));
     this.terminalValues.set(rule.name, values);
@@ -200,7 +206,7 @@ class Builder {
 
   private makeSeparator(layout: Layout): fc.Arbitrary<string> {
     const hidden = (text: string): boolean => lexesAsHidden(this.lexer, text);
-    const plain = [' ', '\n', '\t', '\r\n', '  '].filter((text) => hidden(text));
+    const { plain } = this;
     if (layout === 'space') return fc.constant(plain[0] ?? '');
     const lineEnd = hidden('\n') ? '\n' : ' ';
     const samples = GrammarUtils.getHiddenRules(this.grammar)
@@ -210,6 +216,34 @@ class Builder {
     const options = [...whitespace, ...samples];
     if (options.length === 0) return fc.constant('');
     return fc.array(fc.oneof({ withCrossShrink: true }, ...options), { minLength: whitespace.length > 0 ? 1 : 0, maxLength: 3 }).map((parts) => parts.join(''));
+  }
+
+  /**
+   * `tokens` with each layout between a contextual terminal and its neighbour replaced, where it
+   * breaks the pair, by a plain separator that keeps it.
+   *
+   * A terminal ending in `(?=[ \t]*:)` stops lexing once a newline or comment comes before the
+   * `:`, and the document-level filter would drop most noisy documents of such a grammar. Only
+   * the layouts that break a pair change; a document whose layout no plain separator fixes is
+   * left to that filter.
+   */
+  fitLayout(tokens: Tokens): Tokens {
+    if (this.contextual.size === 0) return tokens;
+    return tokens.map((token, i) => {
+      const previous = tokens[i - 1];
+      if (previous === undefined || !(this.contextual.has(previous.type) || this.contextual.has(token.type))) return token;
+      const keeps = (lead: string): boolean => {
+        const lexed = lex(this.lexer, previous.text + lead + token.text);
+        return lexed !== undefined && sameTokens(lexed, [previous, token]);
+      };
+      if (keeps(token.lead)) return token;
+      // Start the search at a position derived from the dropped layout, so that repaired
+      // layouts still vary between documents.
+      const start = token.lead.length % Math.max(1, this.plain.length);
+      const candidates = [...this.plain.slice(start), ...this.plain.slice(0, start), ''];
+      const lead = candidates.find((candidate) => keeps(candidate));
+      return lead === undefined ? token : { ...token, lead };
+    });
   }
 
   private token(type: string, text: fc.Arbitrary<string>): TokensArb {
@@ -377,7 +411,10 @@ export function grammarArbitrary(
 ): GrammarArbitrary {
   const builder = new Builder(services.Grammar, services.parser.Lexer, options);
   const { arbitrary } = builder.entry();
-  const unchecked = fc.tuple(arbitrary, builder.separator).map(([tokens, trail]) => toDocument(tokens, trail));
+  for (const rule of services.Grammar.rules) {
+    if (GrammarAST.isTerminalRule(rule) && !rule.hidden && !rule.fragment) builder.terminal(rule);
+  }
+  const unchecked = fc.tuple(arbitrary, builder.separator).map(([tokens, trail]) => toDocument(builder.fitLayout(tokens), trail));
   const lexer = services.parser.Lexer;
   let document = unchecked;
   if (options.checkTokens !== false) {
@@ -388,9 +425,6 @@ export function grammarArbitrary(
       );
     }
     document = unchecked.filter((doc) => lexesBack(lexer, doc));
-  }
-  for (const rule of services.Grammar.rules) {
-    if (GrammarAST.isTerminalRule(rule) && !rule.hidden && !rule.fragment) builder.terminal(rule);
   }
   return {
     document,

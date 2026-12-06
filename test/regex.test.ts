@@ -47,6 +47,15 @@ describe('terminals with lookarounds', () => {
     expect(inspection.rejected).toBeLessThan(200);
     expect(inspection.warnings).toHaveLength(1);
   });
+
+  test('noisy layout keeps the layout after a lookahead terminal within what its lookahead allows', async () => {
+    const language = await services(LOOKAROUND);
+    expect(inspectGrammarArbitrary(language, { layout: 'noisy' }, 300).rejected).toBe(0);
+    const texts = fc.sample(grammarArbitrary(language, { layout: 'noisy' }).text, { numRuns: 300, seed: 1 });
+    // The rest of the document stays noisy: comments and newlines still appear elsewhere.
+    expect(texts.some((text) => text.includes('//'))).toBe(true);
+    expect(texts.some((text) => /;\s*\n/.test(text))).toBe(true);
+  });
 });
 
 test('a grammar whose documents never lex back fails fast instead of hanging', async () => {

@@ -55,11 +55,15 @@ export function services(grammar: string): Promise<LangiumServices> {
   return pending;
 }
 
-/** Terminals with lookarounds, one of which (`KEY`) only lexes when a `:` follows. */
+/**
+ * Terminals with lookarounds, one of which (`KEY`) only lexes when a `:` follows on the same line,
+ * and a line comment that breaks that lookahead when printed before the `:`.
+ */
 export const LOOKAROUND = String.raw`grammar Lookaround
 entry Model: (entries+=Entry)*;
 Entry: key=KEY ':' value=(HEX | WORD) ';';
 hidden terminal WS: /\s+/;
+hidden terminal SL_COMMENT: /\/\/[^\n\r]*/;
 terminal KEY: /\$[a-z]+(?=[ \t]*:)/;
 terminal HEX: /#[0-9a-f]{3}(?![0-9a-z])/;
 terminal WORD: /\b[a-z]+\b/;
