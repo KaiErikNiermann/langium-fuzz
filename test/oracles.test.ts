@@ -129,12 +129,61 @@ describe('each property catches its planted bug', () => {
   test('a validator that crashes on an unresolved reference is caught, though Langium reports it as a diagnostic', async () => {
     const language = await createServicesForGrammar({ grammar: GRAMMARS.ITEMS });
     language.validation.ValidationRegistry.register({ Item: dereferenceParent });
-    const quiet = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const results = await outcomes({ services: language, lsp: true });
+    expect(results['build, validation and completion never throw']).toBe(false);
+  });
+
+  test('an exception Langium only logs is caught: a document validator that throws outside a check', async () => {
+    const language = await createServicesForGrammar({ grammar: GRAMMARS.ITEMS });
+    Object.assign(language.validation.DocumentValidator, { validateAst: () => Promise.reject(new Error('planted validator crash')) });
+    const results = await outcomes({ services: language, lsp: true });
+    expect(results['build, validation and completion never throw']).toBe(false);
+  });
+
+  test('an exception Langium only logs is caught: reference candidates that throw during completion', async () => {
+    const language = await createServicesForGrammar({ grammar: GRAMMARS.ITEMS });
+    Object.assign(language.lsp.CompletionProvider ?? {}, {
+      getReferenceCandidates: () => {
+        throw new Error('planted completion crash');
+      },
+    });
+    const results = await outcomes({ services: language, lsp: true });
+    expect(results['build, validation and completion never throw']).toBe(false);
+  });
+
+  test('what Langium logs while the property runs stays out of stderr and goes into the failure', async () => {
+    const language = await createServicesForGrammar({ grammar: GRAMMARS.ITEMS });
+    language.validation.ValidationRegistry.register({ Item: dereferenceParent });
+    const lsp = fuzzProperties({ services: language, lsp: true }).find(({ name }) => name.startsWith('build'));
+    if (lsp === undefined) throw new Error('no language server property');
+    const stderr = vi.spyOn(console, 'error');
     try {
-      const results = await outcomes({ services: language, lsp: true });
-      expect(results['build, validation and completion never throw']).toBe(false);
+      const result = await fc.check(lsp.property, PARAMETERS);
+      expect(stderr).not.toHaveBeenCalled();
+      expect(result.failed).toBe(true);
+      const message = result.errorInstance instanceof Error ? result.errorInstance.message : '';
+      expect(message).toMatch(
+        /^Langium logged an error[^]*An error occurred during validation: TypeError: Cannot read properties of undefined \(reading '\$type'\)[^]*dereferenceParent/,
+      );
     } finally {
-      quiet.mockRestore();
+      stderr.mockRestore();
+    }
+  });
+
+  test('a log from outside the property still reaches stderr while the property runs', async () => {
+    const language = await services(GRAMMARS.ITEMS);
+    const lsp = fuzzProperties({ services: language, lsp: true }).find(({ name }) => name.startsWith('build'));
+    if (lsp === undefined) throw new Error('no language server property');
+    const stderr = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      const running = fc.check(lsp.property, { seed: 7, numRuns: 20 });
+      console.error('from elsewhere');
+      const result = await running;
+      expect(result.failed).toBe(false);
+      expect(stderr.mock.calls).toEqual([['from elsewhere']]);
+      expect(console.error).toBe(stderr);
+    } finally {
+      stderr.mockRestore();
     }
   });
 

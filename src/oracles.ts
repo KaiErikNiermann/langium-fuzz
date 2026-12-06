@@ -6,6 +6,7 @@ import { TextDocument } from 'vscode-languageserver-textdocument';
 import type { Diagnostic, FormattingOptions } from 'vscode-languageserver-types';
 import { grammarArbitrary, type GrammarArbitraryOptions } from './generate.ts';
 import { lex, sameTokens, withoutLayout } from './lexing.ts';
+import { withErrorLog } from './logged.ts';
 import { mutated, tokenSoup } from './mutate.ts';
 
 /** Formats a document's text; return the input unchanged when there is nothing to do. */
@@ -134,7 +135,9 @@ function formatterProperties(
 /**
  * Langium catches an exception thrown by a validation check or while resolving a reference and reports it as a
  * diagnostic whose message starts with this text (`ValidationRegistry.handleException`, `DefaultLinker`), so the
- * build itself never throws.
+ * build itself never throws. It also logs each one with `console.error`, and some exceptions only that way: one
+ * thrown by `DocumentValidator.validateAst` outside a check, or by `getReferenceCandidates` during completion. The
+ * property therefore fails on either sign, and keeps the logs out of stderr while it runs.
  */
 const SWALLOWED_EXCEPTION = 'An error occurred ';
 
@@ -149,15 +152,22 @@ function lspProperties(services: LangiumCoreServices, inputs: fc.Arbitrary<strin
     {
       name: 'build, validation and completion never throw',
       property: fc.asyncProperty(inputs, fc.nat(), async (text, offset) => {
-        await withDocument(services, text, async (document) => {
-          const swallowed = (document.diagnostics ?? [])
-            .map((diagnostic) => messageText(diagnostic))
-            .find((message) => message.startsWith(SWALLOWED_EXCEPTION));
-          if (swallowed !== undefined) throw new Error(`Langium caught an exception: ${swallowed}`);
-          if (completion === undefined) return;
-          const position = document.textDocument.positionAt(offset % (text.length + 1));
-          await completion.getCompletion(document, { textDocument: { uri: document.uri.toString() }, position });
-        });
+        const { value: swallowed, log } = await withErrorLog(() =>
+          withDocument(services, text, async (document) => {
+            const diagnostic = (document.diagnostics ?? []).map((each) => messageText(each)).find((message) => message.startsWith(SWALLOWED_EXCEPTION));
+            if (completion !== undefined) {
+              const position = document.textDocument.positionAt(offset % (text.length + 1));
+              await completion.getCompletion(document, { textDocument: { uri: document.uri.toString() }, position });
+            }
+            return diagnostic;
+          }),
+        );
+        const [first] = log;
+        if (first !== undefined) {
+          const more = log.length > 1 ? ` (and ${String(log.length - 1)} more)` : '';
+          throw new Error(`Langium logged an error${more}: ${first}`);
+        }
+        if (swallowed !== undefined) throw new Error(`Langium caught an exception: ${swallowed}`);
       }),
     },
   ];

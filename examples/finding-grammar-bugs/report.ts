@@ -8,9 +8,6 @@ import fc from 'fast-check';
 import { fuzzProperties } from 'langium-fuzz';
 import { PARAMETERS, VARIANTS } from './variants.ts';
 
-// Langium logs every exception it catches; the report shows them as property failures instead.
-console.error = () => {};
-
 for (const [name, variant] of Object.entries(VARIANTS)) {
   const lines = [`${name}:`];
   const properties = fuzzProperties(await variant.target());

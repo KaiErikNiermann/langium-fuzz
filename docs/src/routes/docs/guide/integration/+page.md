@@ -46,7 +46,7 @@ A hand-written fast-check suite for a Langium language usually re-encodes the gr
 
 ## Working through the first failures
 
-Expect the first runs to fail; that is the point. A failure prints the shrunk counterexample, and the error behind it follows under "Caused by" in vitest's failure summary on stderr. When a validator crashes, Langium also logs each caught exception, many times over while fast-check shrinks, so look for the summary at the end of the output.
+Expect the first runs to fail; that is the point. A failure prints the shrunk counterexample, and the error behind it follows under "Caused by" in vitest's failure summary on stderr. For a crash in a validation check, scope provider or completion, that error is the exception Langium logged, with its stack.
 
 For each failure, decide whose bug it is before fixing anything:
 
@@ -54,7 +54,7 @@ For each failure, decide whose bug it is before fixing anything:
   - If the reference rejects the form, the grammar is more permissive than the language. Tighten the grammar to what the reference accepts, and look for neighbouring forms it also accepted wrongly; one such failure led to two invented keywords and a missing one in the same rule.
   - If tightening the grammar would make error recovery worse, keep the grammar permissive and report the form from a validation check instead. Measure before deciding: count the parse errors on a deliberately broken file before and after the grammar change. In one case requiring a terminating semicolon in the grammar took a sample file from 5 parse errors to 105, because one bad value then ended the whole block; a validation check gave the same diagnostic with none of that.
   - When the grammar stays ambiguous on purpose, say so next to the fuzz suite, with the seed and run count that reach it, so a long run that finds it again is recognised.
-- *The language server property fails with "An error occurred".* A validation check or scope provider threw. The usual cause is a property the generated AST types declare as required that is `undefined` after error recovery: a declaration whose name the parser never reached. Guard the check, and let the parse error speak for the broken input.
+- *The language server property fails with "Langium logged an error" or "An error occurred".* A validation check or scope provider threw. The usual cause is a property the generated AST types declare as required that is `undefined` after error recovery: a declaration whose name the parser never reached. Guard the check, and let the parse error speak for the broken input.
 - *"Format is idempotent" fails.* Compare the formatter's text edits for the counterexample, not only its output. Two identical edits at one position point at the formatting framework rather than your rules; reduce it to a minimal grammar and formatter to confirm, record it as an upstream issue, and work around it locally until a release fixes it.
 
 Then, for each fix:

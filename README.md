@@ -62,7 +62,7 @@ fuzzSuite('my-language', () => {
 | format never throws on broken input          | mutated documents and token soup                                                                 | the formatter throws                                        |
 | build, validation and completion never throw | generated and broken documents                                                                   | linking, validation or completion at a random offset throws |
 
-Langium catches an exception thrown by a validation check or a scope provider and reports it as a diagnostic starting with "An error occurred", so the last property also fails on such a diagnostic.
+Langium catches an exception thrown by a validation check or a scope provider, logs it and reports it as a diagnostic starting with "An error occurred"; some it only logs. The last property fails on either, keeps those logs out of stderr while it runs, and puts the first one in the failure.
 
 Unless `generator.layout` is set, half the generated documents use the noisy layout, so the formatter and LSP properties also see comments, tabs and line breaks between tokens.
 

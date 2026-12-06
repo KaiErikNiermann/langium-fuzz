@@ -67,11 +67,11 @@ Set: variable=ID '=' value=Value ';';
 ```text
 fails: build, validation and completion never throw
   counterexample: " task _ needs a { } "
-  Langium caught an exception: An error occurred during validation:
-    Cannot read properties of undefined (reading 'name')
+  Langium logged an error (and 1 more): An error occurred during validation:
+    TypeError: Cannot read properties of undefined (reading 'name')
 ```
 
-`a` is not a task, so the reference has no target, and `need.ref!.name` reads a property of `undefined`. Langium catches the exception and reports it as an error diagnostic on the task, so the editor shows a confusing error instead of crashing; the property treats that diagnostic as a failure. Comparing `need.ref === node` fixes it: an unresolved reference is simply not the task itself.
+`a` is not a task, so the reference has no target, and `need.ref!.name` reads a property of `undefined`. Langium catches the exception, logs it and reports it as an error diagnostic on the task, so the editor shows a confusing error instead of crashing; the property fails on it and shows the logged exception with its stack. Comparing `need.ref === node` fixes it: an unresolved reference is simply not the task itself.
 
 ### The formatter: a comment swallows the rest
 
