@@ -5,7 +5,7 @@ What the generator cannot produce, what the standard properties cannot see, and 
 ## What the generator cannot produce
 
 - *Lexing that is not in the grammar.* The generator follows the grammar's terminal rules, not a custom `TokenBuilder` or `Lexer`: indentation-aware lexing, lexer modes, or tokens added in code. The lexer check still reads every document with the real lexer, so what the generator gets wrong is dropped, not reported as a bug; `inspectGrammarArbitrary` shows how much.
-- *Terminals that depend on what follows.* A terminal whose regex has a lookahead about the next characters, such as `/\$\w+(?=\s*:)/`, cannot be checked on its own. It is checked in the context of a whole document only, and a warning names it.
+- *Terminals that depend on what follows.* A terminal whose regex has a lookahead about the next characters, such as `/\$\w+(?=\s*:)/`, cannot be checked on its own. It is checked in the context of a whole document only, and a warning names it. Where the noisy layout would break such a lookahead (a newline or comment before the `:`), the generator puts a plain separator that keeps it instead. A lookahead that reaches past the next token is not repaired this way, and the lexer check drops what it breaks.
 - *Meaningful programs.* Cross-references are syntactic: a reference resolves only when its name comes from the `names` pool and the same name is also declared somewhere in the document. Nothing makes declarations come before uses, or types line up.
 
 ## What the properties cannot see
@@ -15,7 +15,7 @@ What the generator cannot produce, what the standard properties cannot see, and 
 
 ## Filter rejection
 
-The lexer check drops a document whose text the lexer reads differently from the token sequence it was generated as. Rates in the tens of percent are common with the noisy layout on grammars whose terminals look at their context: one grammar of a real language server lost 203 of 300 noisy documents and 9 of 300 single-space ones. A high rate makes generation slower, not results wrong.
+The lexer check drops a document whose text the lexer reads differently from the token sequence it was generated as. The rate depends on the grammar: in 300-document samples it dropped 9 single-space and 11 noisy documents of one real language server's grammar, but 221 and 251 of another's. A high rate makes generation slower, not results wrong.
 
 When no sample out of 32 passes the check, `grammarArbitrary` throws an error saying "none of 32 sampled documents lexes back" instead of leaving fast-check to search forever. To find out why:
 

@@ -75,7 +75,7 @@ Runs and seed: `LANGIUM_FUZZ_RUNS` (default 200) and `LANGIUM_FUZZ_SEED`. The se
 ## Limits
 
 - Generation follows the grammar, not a custom `TokenBuilder` or `Lexer` (indentation-aware or multi-mode lexing, or tokens added in code). The lexer filter still checks every document against the real lexer, and warnings and `inspectGrammarArbitrary` show what that costs.
-- A terminal regex with a lookahead that constrains the following text (`/\$\w+(?=\s*:)/`) cannot be checked on its own. It is checked in context only, and a warning names it.
+- A terminal regex with a lookahead that constrains the following text (`/\$\w+(?=\s*:)/`) cannot be checked on its own. It is checked in context only, and a warning names it. The noisy layout keeps the separator after such a terminal within what its lookahead allows.
 - Cross-references are syntactic: a referenced name resolves only when it comes from the `names` pool and is also declared somewhere in the document.
 - "Format changes layout only" compares non-hidden tokens, so a formatter that drops a comment passes it.
 
