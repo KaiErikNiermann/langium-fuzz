@@ -74,3 +74,11 @@ export const MERGING = `grammar Merging
 entry Model: first=WORD second=WORD;
 terminal WORD: /[a-z]+/;
 `;
+
+/** `INT` comes first, so an `ID` value starting with a digit lexes as `INT` plus more (as in vscode-ott). */
+export const SHADOWED = String.raw`grammar Shadowed
+entry Model: (names+=ID | numbers+=INT)*;
+hidden terminal WS: /\s+/;
+terminal INT: /[0-9]+/;
+terminal ID: /[a-z0-9][a-z0-9]*/;
+`;

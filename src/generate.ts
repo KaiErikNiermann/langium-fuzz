@@ -398,6 +398,18 @@ function toDocument(tokens: Tokens, trail: string): GeneratedDocument {
   return { text: tokens.map((token) => token.lead + token.text).join('') + trail, tokens };
 }
 
+type LanguageServices = { readonly Grammar: Grammar; readonly parser: { readonly Lexer: Lexer } };
+
+/** The builder, with every terminal's values prepared, and its documents before the lexer read-back filter. */
+function unfiltered(services: LanguageServices, options: GrammarArbitraryOptions): { builder: Builder; documents: fc.Arbitrary<GeneratedDocument> } {
+  const builder = new Builder(services.Grammar, services.parser.Lexer, options);
+  const { arbitrary } = builder.entry();
+  for (const rule of services.Grammar.rules) {
+    if (GrammarAST.isTerminalRule(rule) && !rule.hidden && !rule.fragment) builder.terminal(rule);
+  }
+  return { builder, documents: fc.tuple(arbitrary, builder.separator).map(([tokens, trail]) => toDocument(builder.fitLayout(tokens), trail)) };
+}
+
 /**
  * Derive fast-check arbitraries from a Langium grammar.
  *
@@ -405,26 +417,18 @@ function toDocument(tokens: Tokens, trail: string): GeneratedDocument {
  * lexer hides. Pass the language's own services so that terminal values and layouts are checked
  * against its real lexer.
  */
-export function grammarArbitrary(
-  services: { readonly Grammar: Grammar; readonly parser: { readonly Lexer: Lexer } },
-  options: GrammarArbitraryOptions = {},
-): GrammarArbitrary {
-  const builder = new Builder(services.Grammar, services.parser.Lexer, options);
-  const { arbitrary } = builder.entry();
-  for (const rule of services.Grammar.rules) {
-    if (GrammarAST.isTerminalRule(rule) && !rule.hidden && !rule.fragment) builder.terminal(rule);
-  }
-  const unchecked = fc.tuple(arbitrary, builder.separator).map(([tokens, trail]) => toDocument(builder.fitLayout(tokens), trail));
+export function grammarArbitrary(services: LanguageServices, options: GrammarArbitraryOptions = {}): GrammarArbitrary {
+  const { builder, documents } = unfiltered(services, options);
   const lexer = services.parser.Lexer;
-  let document = unchecked;
+  let document = documents;
   if (options.checkTokens !== false) {
-    const probe = fc.sample(unchecked, { numRuns: 32, seed: 0 });
+    const probe = fc.sample(documents, { numRuns: 32, seed: 0 });
     if (probe.every((doc) => !lexesBack(lexer, doc))) {
       throw new Error(
         `langium-fuzz: none of 32 sampled documents lexes back as generated (a custom TokenBuilder, or tokens that merge without a separator?), e.g. ${JSON.stringify(probe[0]?.text.slice(0, 200))}. See inspectGrammarArbitrary.`,
       );
     }
-    document = unchecked.filter((doc) => lexesBack(lexer, doc));
+    document = documents.filter((doc) => lexesBack(lexer, doc));
   }
   return {
     document,
@@ -439,17 +443,13 @@ function lexesBack(lexer: Lexer, doc: GeneratedDocument): boolean {
   return lexed !== undefined && sameTokens(lexed, doc.tokens);
 }
 
-/** Sample the generator without its lexer filter and count what the filter would drop. */
-export function inspectGrammarArbitrary(
-  services: { readonly Grammar: Grammar; readonly parser: { readonly Lexer: Lexer } },
-  options: GrammarArbitraryOptions = {},
-  samples = 300,
-): GrammarInspection {
-  const generated = grammarArbitrary(services, { ...options, checkTokens: false });
-  const builder = new Builder(services.Grammar, services.parser.Lexer, { ...options, checkTokens: true });
-  for (const rule of services.Grammar.rules) {
-    if (GrammarAST.isTerminalRule(rule) && !rule.hidden && !rule.fragment) builder.terminal(rule);
-  }
-  const rejected = fc.sample(generated.document, { numRuns: samples, seed: 0 }).filter((doc) => !lexesBack(services.parser.Lexer, doc));
+/**
+ * Sample the generator without its document-level lexer filter and count what that filter would
+ * drop. The per-terminal filters stay on (unless `checkTokens` is false), so the count covers
+ * only documents the generator really produces.
+ */
+export function inspectGrammarArbitrary(services: LanguageServices, options: GrammarArbitraryOptions = {}, samples = 300): GrammarInspection {
+  const { builder, documents } = unfiltered(services, options);
+  const rejected = fc.sample(documents, { numRuns: samples, seed: 0 }).filter((doc) => !lexesBack(services.parser.Lexer, doc));
   return { samples, rejected: rejected.length, examples: rejected.slice(0, 5).map((doc) => doc.text), warnings: builder.warnings };
 }

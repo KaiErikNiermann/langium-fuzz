@@ -2,7 +2,7 @@ import fc from 'fast-check';
 import { describe, expect, test } from 'vitest';
 import { grammarArbitrary, inspectGrammarArbitrary } from '../src/index.ts';
 import { generable } from '../src/regex.ts';
-import { LOOKAROUND, MERGING, services } from './grammars.ts';
+import { LOOKAROUND, MERGING, SHADOWED, services } from './grammars.ts';
 
 describe('generable', () => {
   test.each([
@@ -56,6 +56,11 @@ describe('terminals with lookarounds', () => {
     expect(texts.some((text) => text.includes('//'))).toBe(true);
     expect(texts.some((text) => /;\s*\n/.test(text))).toBe(true);
   });
+});
+
+test('inspection keeps the per-terminal filters, so it counts only what the document filter drops', async () => {
+  // An ID value such as `8a` lexes as INT `8` plus ID `a`; the ID filter removes it before any document is built.
+  expect(inspectGrammarArbitrary(await services(SHADOWED), {}, 300).rejected).toBe(0);
 });
 
 test('a grammar whose documents never lex back fails fast instead of hanging', async () => {
