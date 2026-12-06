@@ -72,6 +72,10 @@ Where a line break is a token rather than hidden (a newline that ends a statemen
 
 Runs and seed: `LANGIUM_FUZZ_RUNS` (default 200) and `LANGIUM_FUZZ_SEED`. The seed is fixed by default so CI is reproducible; `random` gives a fresh seed per run.
 
+A failing property throws the shrunk counterexample with the oracle's error as its `cause`; vitest prints that cause under "Caused by" in the failure summary on stderr.
+
+ESLint's `sonarjs/no-empty-test-file` cannot see the tests `fuzzSuite` registers and reports the file before its first line, where no inline comment reaches. Turn the rule off for the fuzz test file in the ESLint config instead.
+
 "Generated documents parse without errors" also reports grammars that accept a token sequence their LL parser cannot follow. One example is an optional trailing element that greedily consumes the start of the next repetition: in `D: a=Name ('left' b=Name?)`, the parse of `x left y left z` is ambiguous at `y`. Such a report is a real finding about the grammar, even when users never write that input.
 
 ## Limits
