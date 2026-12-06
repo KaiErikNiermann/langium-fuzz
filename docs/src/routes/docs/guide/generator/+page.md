@@ -48,7 +48,7 @@ Shrinking is fast-check's own, so a failing document shrinks towards fewer, shor
 | `terminals` | from each terminal's regex | value generators to use instead, by terminal rule name |
 | `names` | none | a pool of names for `name=` assignments and cross-references, so that references often resolve |
 | `checkTokens` | `true` | the lexer check; turn it off to see what the lexer disagrees with |
-| `depthSize` | `'small'` | fast-check's depth bias for alternatives and repetitions |
+| `depthSize` | `'medium'` | fast-check's depth bias for alternatives, optional elements and repetitions: the deeper the generation, the more often it takes the shortest choice |
 
 A small name pool makes cross-references resolve, which is what reaches the linker and the scope provider:
 

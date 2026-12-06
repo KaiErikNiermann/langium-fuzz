@@ -120,7 +120,7 @@ describe('shrinking', () => {
 });
 
 test('a grammar that recurses through nested loops gives documents of bounded size', async () => {
-  // After the fix, 2000 documents at the default depth bias had at most 953 tokens.
+  // After the fix, 2000 documents at the default depth bias (medium) had at most 953 tokens.
   const generated = grammarArbitrary(await services(EXPLOSIVE), { checkTokens: false });
   const sizes = fc.sample(generated.document, { numRuns: 300, seed: 1 }).map((doc) => doc.tokens.length);
   expect(Math.max(...sizes)).toBeLessThan(1000);

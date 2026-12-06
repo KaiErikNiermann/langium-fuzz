@@ -45,7 +45,7 @@ export interface GrammarArbitraryOptions {
    * what the lexer disagrees with, see {@link inspectGrammarArbitrary}.
    */
   readonly checkTokens?: boolean;
-  /** fast-check depth bias for alternatives, optional elements and repetitions. Default `small`. */
+  /** fast-check depth bias for alternatives, optional elements and repetitions. Default `medium`. */
   readonly depthSize?: fc.DepthSize;
 }
 
@@ -151,7 +151,7 @@ class Builder {
     this.options = options;
     this.heights = new Heights(grammar.rules.filter(isExpandable));
     this.maxRepeat = options.maxRepeat ?? 3;
-    this.depthSize = options.depthSize ?? 'small';
+    this.depthSize = options.depthSize ?? 'medium';
     this.checkTokens = options.checkTokens ?? true;
     this.plain = [' ', '\n', '\t', '\r\n', '  '].filter((text) => lexesAsHidden(lexer, text));
     this.separator = this.makeSeparator(options.layout ?? 'space');
