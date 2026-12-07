@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import type { LangiumCoreServices, LangiumDocument } from 'langium';
 import type { LangiumServices } from 'langium/lsp';
 import { clearDocuments, parseHelper } from 'langium/test';

@@ -1,8 +1,12 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { AstUtils, GrammarAST, GrammarUtils, type Grammar, type Lexer } from 'langium';
+import { checkPeers } from './compat.ts';
 import { Heights, isExpandable, type ExpandableRule } from './heights.ts';
 import { lex, lexesAs, lexesAsHidden, sameTokens, startsWithTokens, type LexedToken } from './lexing.ts';
 import { generable } from './regex.ts';
+
+// Every entry point (the package root, `langium-fuzz/vitest`) loads this module, so the peer check runs on import.
+checkPeers();
 
 /** One token of a generated document, with the layout (whitespace, comments) printed before it. */
 export interface GeneratedToken extends LexedToken {
