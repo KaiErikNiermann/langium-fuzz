@@ -49,11 +49,11 @@ Each variant has one bug; `fixedTarget` has none. The test runs the standard sui
 
 ```text
 fails: generated documents parse without errors
-  counterexample: " task a { run \"\" _ = \"\" } "
+  counterexample: [" task _ { run \"\" a = \"\" } task _ { } "]
   Expecting token of type '}' but found `=`.
 ```
 
-The generator built a task with two steps, `run ""` and `_ = ""`. Printed one after the other they are `run "" _ = ""`, and the parser takes `_` as an argument of `run`, then finds `=` where it expected another argument or the end of the task. No hand-written test had a `run` step followed by an assignment.
+The generator built a task with two steps, `run ""` and `a = ""`. Printed one after the other they are `run "" a = ""`, and the parser takes `a` as an argument of `run`, then finds `=` where it expected another argument or the end of the task. The empty second task plays no part; shrinking stopped before removing it. No hand-written test had a `run` step followed by an assignment.
 
 The fix is in the grammar: end both kinds of step with a semicolon, so an argument list has a visible end.
 
@@ -66,22 +66,22 @@ Set: variable=ID '=' value=Value ';';
 
 ```text
 fails: build, validation and completion never throw
-  counterexample: " task _ needs a { } "
+  counterexample: ["  task a needs a , A { }#\n",0]
   Langium logged an error (and 1 more): An error occurred during validation:
     TypeError: Cannot read properties of undefined (reading 'name')
 ```
 
-`a` is not a task, so the reference has no target, and `need.ref!.name` reads a property of `undefined`. Langium catches the exception, logs it and reports it as an error diagnostic on the task, so the editor shows a confusing error instead of crashing; the property fails on it and shows the logged exception with its stack. Comparing `need.ref === node` fixes it: an unresolved reference is simply not the task itself.
+The task `a` needs itself and `A`. The first need resolves (the validator warns about it, as it should), but no task is called `A`, so the second reference has no target, and `need.ref!.name` reads a property of `undefined`. The trailing comment plays no part, and the `0` is the second input of the property, the offset it asks for completion at. Langium catches the exception, logs it and reports it as an error diagnostic on the task, so the editor shows a confusing error instead of crashing; the property fails on it and shows the logged exception with its stack. Comparing `need.ref === node` fixes it: an unresolved reference is simply not the task itself.
 
 ### The formatter: a comment swallows the rest
 
 ```text
 fails: format changes layout only
-  counterexample: " task A {#\n} "
-  formatted: "task A {# }"
+  counterexample: [" task _ { run \"\"#\n a ; } "]
+  formatted: "task _ { run \"\"# a ; }"
 ```
 
-The document has a `#` comment between `{` and `}`. Collapsing every whitespace run to a space puts the `}` inside the comment, which runs to the end of the line, so the formatted document is missing a token. The input came from the noisy layout, which puts comments and odd whitespace between tokens; without it a formatter is never shown a comment unless the corpus has one. `formatTasks` collapses whitespace outside strings and ends every comment with a line break.
+The document has a `#` comment between the command of a `run` step and its argument `a`. Collapsing every whitespace run to a space puts `a ; }` inside the comment, which runs to the end of the line, so the formatted document is missing three tokens. The input came from the noisy layout, which puts comments and odd whitespace between tokens; without it a formatter is never shown a comment unless the corpus has one. `formatTasks` collapses whitespace outside strings and ends every comment with a line break.
 
 ## Run it
 
