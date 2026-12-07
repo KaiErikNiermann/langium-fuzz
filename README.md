@@ -95,6 +95,8 @@ just vendor ../my-language        # writes ../my-language/vendor/langium-fuzz-X.
 
 Then add `"langium-fuzz": "file:vendor/langium-fuzz-X.Y.Z.tgz"` to the project's `devDependencies`.
 
+It uses the project's own `langium` (`^4.4.2`) and `fast-check` (`^4.11.0`), plus `vitest` (`^5.1.2`) for `langium-fuzz/vitest` only, and needs Node `^22.22.2`, `^24.15.0` or `>=26`. It is ESM only; TypeScript projects need `moduleResolution` `node16`, `nodenext` or `bundler`. Importing it with a Langium before 4 or a fast-check 5 throws, and with any other version outside those ranges prints a `LANGIUM_FUZZ_PEER` warning. The documentation's installation page has the details.
+
 The documentation's "Integrating into a project" guide covers adding a suite to an existing language, replacing a hand-written fuzzer, triaging the first failures, and when langium-fuzz is not worth adding.
 
 ## Development
