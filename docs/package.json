@@ -45,7 +45,7 @@
     "github-slugger": "^2.0.0",
     "globals": "^17.14.0",
     "hast-util-from-html": "^2.1.0",
-    "langium": "^4.4.2",
+    "langium": "^4.5.0",
     "lucide-static": "^1.89.0",
     "marked": "^18.4.1",
     "mdsvex": "^1.2.0",
