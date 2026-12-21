@@ -61,7 +61,7 @@
     "eslint": "^10.17.0",
     "eslint-plugin-security": "^4.2.1",
     "eslint-plugin-sonarjs": "^4.2.3",
-    "eslint-plugin-unicorn": "^80.0.0",
+    "eslint-plugin-unicorn": "^81.0.2",
     "fast-check": "^4.11.0",
     "jscpd": "^5.4.3",
     "langium": "^4.5.0",
