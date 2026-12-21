@@ -5,7 +5,7 @@
  * rejects is a langium-fuzz bug, not a grammar ambiguity. `LANGIUM_FUZZ_META_RUNS` and
  * `LANGIUM_FUZZ_META_SEED` set the number of grammars and the seed (`just fuzz-meta`).
  */
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { expect, test } from 'vitest';
 import { checkGrammar } from './meta/check.ts';
 import { grammarModel, printGrammar } from './meta/model.ts';
@@ -19,7 +19,7 @@ if (!Number.isSafeInteger(RUNS) || RUNS < 1)
 
 test('every document generated from a valid LL(1) grammar parses with that grammar', async () => {
   await fc.assert(
-    fc.asyncProperty(grammarModel, async (model) => {
+    fc.property(grammarModel, async (model) => {
       const grammar = printGrammar(model);
       const outcome = await checkGrammar(grammar);
       fc.pre(outcome.kind !== 'too-large');

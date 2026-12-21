@@ -26,7 +26,7 @@
  * an identifier terminal that also matches digits, a lookahead terminal, a comment whose first
  * character another terminal accepts.
  */
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 
 export type Op = '=' | '+=';
 export type Cardinality = '?' | '*' | '+';

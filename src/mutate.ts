@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import type { Vocabulary } from './generate.ts';
 
 /** One edit of a document's text. */

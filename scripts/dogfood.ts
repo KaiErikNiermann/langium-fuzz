@@ -9,9 +9,9 @@
  */
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import fc from 'fast-check';
 import { createServicesForGrammar } from 'langium/grammar';
 import { grammarArbitrary, inspectGrammarArbitrary, type Layout } from '../src/index.ts';
+import { sampleSync } from '../src/sample.ts';
 
 const SAMPLES = 300;
 const LAYOUTS: readonly Layout[] = ['space', 'noisy'];
@@ -30,7 +30,7 @@ for (const file of process.argv.slice(2)) {
       const generated = grammarArbitrary(language, { layout });
       const inspection = inspectGrammarArbitrary(language, { layout }, SAMPLES);
       const failures: string[] = [];
-      const texts = fc.sample(generated.text, { numRuns: SAMPLES, seed: 1 });
+      const texts = sampleSync(generated.text, { count: SAMPLES, seed: 1 });
       for (const text of texts) {
         const result = language.parser.LangiumParser.parse(text);
         const [first] = [...result.lexerErrors, ...result.parserErrors];

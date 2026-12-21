@@ -1,8 +1,13 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { AstUtils, GrammarAST, GrammarUtils, type Grammar, type Lexer } from 'langium';
+import { checkPeers } from './compat.ts';
 import { Heights, isExpandable, type ExpandableRule } from './heights.ts';
 import { lex, lexesAs, lexesAsHidden, sameTokens, startsWithTokens, type LexedToken } from './lexing.ts';
 import { generable } from './regex.ts';
+import { sampleSync } from './sample.ts';
+
+// Every entry point (the package root, `langium-fuzz/vitest`) loads this module, so the peer check runs on import.
+checkPeers();
 
 /** One token of a generated document, with the layout (whitespace, comments) printed before it. */
 export interface GeneratedToken extends LexedToken {
@@ -193,7 +198,7 @@ class Builder {
    */
   private checked(base: fc.Arbitrary<string>, name: string, standalone: boolean, check: (text: string) => boolean): fc.Arbitrary<string> {
     if (!this.checkTokens) return base;
-    const passes = fc.sample(base, { numRuns: 64, seed: 0 }).some((text) => check(text));
+    const passes = sampleSync(base, { count: 64, seed: 0 }).some((text) => check(text));
     if (!passes) {
       this.warnings.push(`${name}: no sampled value lexes on its own${standalone ? '' : ' (its regex has lookarounds)'}; checked in context only`);
       return base;
@@ -457,7 +462,7 @@ export function grammarArbitrary(services: LanguageServices, options: GrammarArb
   const lexer = services.parser.Lexer;
   let document = documents;
   if (options.checkTokens !== false) {
-    const probe = fc.sample(documents, { numRuns: 32, seed: 0 });
+    const probe = sampleSync(documents, { count: 32, seed: 0 });
     if (probe.every((doc) => !lexesBack(lexer, doc))) {
       throw new Error(
         `langium-fuzz: none of 32 sampled documents lexes back as generated (a custom TokenBuilder, or tokens that merge without a separator?), e.g. ${JSON.stringify(probe[0]?.text.slice(0, 200))}. See inspectGrammarArbitrary.`,
@@ -485,6 +490,6 @@ function lexesBack(lexer: Lexer, doc: GeneratedDocument): boolean {
  */
 export function inspectGrammarArbitrary(services: LanguageServices, options: GrammarArbitraryOptions = {}, samples = 300): GrammarInspection {
   const { builder, documents } = unfiltered(services, options);
-  const rejected = fc.sample(documents, { numRuns: samples, seed: 0 }).filter((doc) => !lexesBack(services.parser.Lexer, doc));
+  const rejected = sampleSync(documents, { count: samples, seed: 0 }).filter((doc) => !lexesBack(services.parser.Lexer, doc));
   return { samples, rejected: rejected.length, examples: rejected.slice(0, 5).map((doc) => doc.text), warnings: builder.warnings };
 }
