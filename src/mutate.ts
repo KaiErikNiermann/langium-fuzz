@@ -4,6 +4,9 @@ import type { Vocabulary } from './generate.ts';
 /** One edit of a document's text. */
 export type Mutation = (text: string) => string;
 
+/** An astral-plane character, which a UTF-16 string holds as two code units. */
+const GRINNING_FACE = '\u{1F600}';
+
 /** Characters that tend to break structure, plus a few that mean nothing to most grammars. */
 const STRUCTURAL = [
   ' ',
@@ -44,7 +47,7 @@ const STRUCTURAL = [
   'é',
   '\0',
   '�',
-  '\u{1F600}',
+  GRINNING_FACE,
 ];
 
 function at(offset: number, text: string): number {
