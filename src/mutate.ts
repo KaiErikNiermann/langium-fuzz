@@ -54,6 +54,15 @@ function at(offset: number, text: string): number {
   return offset % (text.length + 1);
 }
 
+/** A mutation of a span of up to 16 characters starting at a generated offset. */
+function spanMutation(edit: (text: string, start: number, length: number) => string): fc.Arbitrary<Mutation> {
+  return fc.tuple(fc.nat(), fc.integer({ min: 1, max: 16 })).map(
+    ([offset, length]): Mutation =>
+      (text) =>
+        edit(text, at(offset, text), length),
+  );
+}
+
 /**
  * Text-level mutations of a document: insert a structural character or a keyword, delete or
  * duplicate a span, move a line, truncate.
@@ -65,14 +74,8 @@ export function mutation(vocabulary: Pick<Vocabulary, 'keywords'>): fc.Arbitrary
       const i = at(offset, text);
       return text.slice(0, i) + piece + text.slice(i);
     }),
-    fc.tuple(fc.nat(), fc.integer({ min: 1, max: 16 })).map(([offset, length]): Mutation => (text) => {
-      const i = at(offset, text);
-      return text.slice(0, i) + text.slice(i + length);
-    }),
-    fc.tuple(fc.nat(), fc.integer({ min: 1, max: 16 })).map(([offset, length]): Mutation => (text) => {
-      const i = at(offset, text);
-      return text.slice(0, i + length) + text.slice(i);
-    }),
+    spanMutation((text, i, length) => text.slice(0, i) + text.slice(i + length)),
+    spanMutation((text, i, length) => text.slice(0, i + length) + text.slice(i)),
     fc.tuple(fc.nat(), fc.nat()).map(([from, to]): Mutation => (text) => {
       const lines = text.split('\n');
       const [line = ''] = lines.splice(from % lines.length, 1);
