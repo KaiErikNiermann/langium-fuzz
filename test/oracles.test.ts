@@ -1,7 +1,7 @@
-import fc from 'fast-check';
 import type { AstNode, LangiumCoreServices, Reference } from 'langium';
 import { createServicesForGrammar } from 'langium/grammar';
 import { describe, expect, test, vi } from 'vitest';
+import { check } from '../examples/finding-grammar-bugs/check.ts';
 import { fuzzProperties, lex, type Format, type FuzzTarget } from '../src/index.ts';
 import { GRAMMARS, LINES, services } from './grammars.ts';
 
@@ -10,7 +10,7 @@ const PARAMETERS = { seed: 7, numRuns: 150 };
 async function outcomes(target: FuzzTarget): Promise<Record<string, boolean>> {
   const entries = await Promise.all(
     fuzzProperties(target).map(async ({ name, property }) => {
-      const result = await fc.check(property, PARAMETERS);
+      const result = await check(property, PARAMETERS);
       return [name, !result.failed] as const;
     }),
   );
@@ -158,7 +158,7 @@ describe('each property catches its planted bug', () => {
     if (lsp === undefined) throw new Error('no language server property');
     const stderr = vi.spyOn(console, 'error');
     try {
-      const result = await fc.check(lsp.property, PARAMETERS);
+      const result = await check(lsp.property, PARAMETERS);
       expect(stderr).not.toHaveBeenCalled();
       expect(result.failed).toBe(true);
       const message = result.errorInstance instanceof Error ? result.errorInstance.message : '';
@@ -176,7 +176,7 @@ describe('each property catches its planted bug', () => {
     if (lsp === undefined) throw new Error('no language server property');
     const stderr = vi.spyOn(console, 'error').mockImplementation(() => {});
     try {
-      const running = fc.check(lsp.property, { seed: 7, numRuns: 20 });
+      const running = check(lsp.property, { seed: 7, numRuns: 20 });
       console.error('from elsewhere');
       const result = await running;
       expect(result.failed).toBe(false);

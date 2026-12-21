@@ -1,9 +1,9 @@
 /** Run langium-fuzz on one generated grammar and report what went wrong, if anything. */
 import { randomUUID } from 'node:crypto';
-import fc from 'fast-check';
 import { EmptyFileSystem, URI, type LangiumCoreServices } from 'langium';
 import { createLangiumGrammarServices, createServicesForGrammar } from 'langium/grammar';
 import { grammarArbitrary, inspectGrammarArbitrary, type Layout } from '../../src/index.ts';
+import { sampleSync } from '../../src/sample.ts';
 
 const meta = createLangiumGrammarServices(EmptyFileSystem).grammar;
 
@@ -78,7 +78,7 @@ export async function checkGrammar(text: string, samples = 30): Promise<GrammarO
 function checkLayout(services: LangiumCoreServices, layout: Layout, samples: number): LayoutOutcome {
   let texts: string[];
   try {
-    texts = fc.sample(grammarArbitrary(services, { layout }).text, { numRuns: samples, seed: 1 });
+    texts = sampleSync(grammarArbitrary(services, { layout }).text, { count: samples, seed: 1 });
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     return REFUSAL.test(message) ? { kind: 'refused' } : { kind: 'threw', message };

@@ -37,8 +37,8 @@ export const BROKEN: readonly Breakage[] = [
   },
   {
     name: 'fast-check',
-    range: '>=5.0.0-0',
-    reason: 'fast-check 5.0.0-beta changed `fc.sample` to return no array, which the generator relies on',
+    range: '<5.0.0-0',
+    reason: 'the properties give async predicates to `fc.property`, which fast-check 4.11.0 reports as failing even on correct input',
   },
 ];
 

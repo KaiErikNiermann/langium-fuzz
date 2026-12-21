@@ -28,8 +28,8 @@ langium-fuzz uses your project's own Langium and fast-check, so the generator re
 
 | Package | Range | That is | Needed for |
 | --- | --- | --- | --- |
-| `langium` | `^4.4.2` | 4.4.2 up to, not including, 5.0.0 | everything |
-| `fast-check` | `^4.11.0` | 4.11.0 up to, not including, 5.0.0 | everything |
+| `langium` | `^4.5.0` | 4.5.0 up to, not including, 5.0.0 | everything |
+| `fast-check` | `^5.0.1` | 5.0.1 up to, not including, 6.0.0 | everything |
 | `vitest` | `^5.1.2` | 5.1.2 up to, not including, 6.0.0 | only `langium-fuzz/vitest`, the `fuzzSuite` helper; an optional peer |
 
 pnpm installs a package even when a peer is out of range, with only a warning at install time, so langium-fuzz checks the Langium and fast-check it loads when it is imported (it does not check vitest). Prereleases count as versions, so `4.5.0-beta` is in the Langium range. What happens depends on where the installed version falls:
@@ -38,8 +38,8 @@ pnpm installs a package even when a peer is out of range, with only a warning at
 | --- | --- |
 | in the range above | nothing printed |
 | `langium` below 4.0.0 | an error on import: the generator needs the Langium 4 grammar API |
-| `fast-check` 5.0.0 or later, prereleases included | an error on import: `fc.sample` no longer returns an array |
-| any other version, such as `langium` 4.0.0 to 4.4.1 or `fast-check` 3.x | a Node warning with the code `LANGIUM_FUZZ_PEER` |
+| `fast-check` below 5.0.0 | an error on import: the properties rely on `fc.property` awaiting an async predicate |
+| any other version, such as `langium` 4.0.0 to 4.4.x or `fast-check` 5.0.0 | a Node warning with the code `LANGIUM_FUZZ_PEER` |
 
 A version that only gets the warning is untested, not known to fail; install a version in range before you report a failure that looks like a bug in langium-fuzz. `node --disable-warning=LANGIUM_FUZZ_PEER` hides the warning.
 

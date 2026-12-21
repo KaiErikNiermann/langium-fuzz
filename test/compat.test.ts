@@ -2,26 +2,27 @@ import semver from 'semver';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { BROKEN, checkPeers, installedPeers, judgePeer, type Peer } from '../src/compat.ts';
 
-const LANGIUM = '^4.4.2';
-const FAST_CHECK = '^4.11.0';
+const LANGIUM = '^4.5.0';
+const FAST_CHECK = '^5.0.1';
 
 const peer = (found: string): Peer => ({ name: 'langium', found, supported: LANGIUM });
 
 describe('judgePeer', () => {
   test.each([
-    ['langium', '4.4.2', LANGIUM],
+    ['langium', '4.5.0', LANGIUM],
     ['langium', '4.9.0', LANGIUM],
-    ['fast-check', '4.11.0', FAST_CHECK],
+    ['fast-check', '5.0.1', FAST_CHECK],
   ] as const)('%s %s is in range: no message', (name, found, supported) => {
     expect(judgePeer({ name, found, supported })).toEqual({ kind: 'ok' });
   });
 
-  // Each version below was installed next to langium-fuzz and run: 4.0.3 and 3.23.2 ran, 3.5.0 and 5.0.0-beta threw.
+  // Installed next to langium-fuzz and run: langium 4.0.3 ran, langium 3.5.0 threw, fast-check 4.11.0 failed properties
+  // on correct input.
   test.each([
     ['langium', '4.0.3', LANGIUM, 'untested'],
-    ['fast-check', '3.23.2', FAST_CHECK, 'untested'],
+    ['fast-check', '5.0.0', FAST_CHECK, 'untested'],
     ['langium', '3.5.0', LANGIUM, 'broken'],
-    ['fast-check', '5.0.0-beta', FAST_CHECK, 'broken'],
+    ['fast-check', '4.11.0', FAST_CHECK, 'broken'],
   ] as const)('%s %s is %s', (name, found, supported, kind) => {
     const verdict = judgePeer({ name, found, supported });
     expect(verdict.kind).toBe(kind);

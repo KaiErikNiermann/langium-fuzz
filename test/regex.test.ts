@@ -1,15 +1,15 @@
-import fc from 'fast-check';
 import { describe, expect, test } from 'vitest';
 import { grammarArbitrary, inspectGrammarArbitrary } from '../src/index.ts';
 import { generable } from '../src/regex.ts';
 import { ABSORBING, LOOKAHEAD_AFTER, LOOKAROUND, MERGING, SHADOWED, services } from './grammars.ts';
+import { sampleSync } from '../src/sample.ts';
 
 type Language = Awaited<ReturnType<typeof services>>;
 
 /** 300 noisy-layout documents of the language, after checking that none of its attempts was rejected. */
 function noisyTexts(language: Language): string[] {
   expect(inspectGrammarArbitrary(language, { layout: 'noisy' }, 300).rejected).toBe(0);
-  return fc.sample(grammarArbitrary(language, { layout: 'noisy' }).text, { numRuns: 300, seed: 1 });
+  return sampleSync(grammarArbitrary(language, { layout: 'noisy' }).text, { count: 300, seed: 1 });
 }
 
 describe('generable', () => {
@@ -39,7 +39,7 @@ describe('terminals with lookarounds', () => {
     const language = await services(LOOKAROUND);
     const generated = grammarArbitrary(language);
     expect(generated.warnings).toEqual([expect.stringMatching(/^KEY: no sampled value lexes on its own \(its regex has lookarounds\)/)]);
-    const texts = fc.sample(generated.text, { numRuns: 300, seed: 1 });
+    const texts = sampleSync(generated.text, { count: 300, seed: 1 });
     const failures = texts.filter((text) => {
       const result = language.parser.LangiumParser.parse(text);
       return result.lexerErrors.length + result.parserErrors.length > 0;

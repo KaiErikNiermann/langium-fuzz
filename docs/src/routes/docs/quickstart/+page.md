@@ -45,10 +45,10 @@ pnpm exec vitest run test/fuzz.test.ts
 Every property is one test with 200 runs. When one fails, fast-check shrinks the input and reports the smallest document it found, with the seed and the path to replay it:
 
 ```text
-Property failed after 3 tests
-{ seed: 20261204, path: "2:2:1:1:1:1:1:3:2:2:2:2:2:3:2:2:2:2:2:2:2:2:2:2:2:2:2:2:2:2:2:2:2:2:2:2:2:2:2:2:2:2", endOnFailure: true }
-Counterexample: [" task _ { run \"\" a = \"\" } task _ { } "]
-Shrunk 41 time(s)
+Property failed after 15 tests
+{ seed: 20261204, path: "14:1:0:2:2:1:1", endOnFailure: true }
+Counterexample: [" task a { run \"\" A = \"\" } "]
+Shrunk 6 time(s)
 ```
 
 The test's error says what went wrong with that document; here, the parser expected `}` and found `=`. This failure is the first one in the [worked example](/examples/finding-grammar-bugs).

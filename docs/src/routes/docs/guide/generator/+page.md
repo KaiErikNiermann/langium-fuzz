@@ -10,11 +10,11 @@ It reads the grammar Langium already holds at runtime (`services.Grammar`), so t
 import type {LangiumServices} from 'langium/lsp';
 declare const services: LangiumServices;
 // ---cut---
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import {grammarArbitrary} from 'langium-fuzz';
 
 const generated = grammarArbitrary(services, {maxRepeat: 2});
-fc.assert(
+await fc.assert(
   fc.property(generated.text, (text) => {
     const result = services.parser.LangiumParser.parse(text);
     return result.parserErrors.length === 0;
@@ -95,7 +95,7 @@ Grammar-valid documents rarely reach the parser's error recovery. Three helpers 
 import type {LangiumServices} from 'langium/lsp';
 declare const services: LangiumServices;
 // ---cut---
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import {grammarArbitrary, mutated, tokenSoup} from 'langium-fuzz';
 
 const {text, vocabulary} = grammarArbitrary(services);

@@ -22,7 +22,7 @@ Without vitest, run them with fast-check directly:
 import type {LangiumServices} from 'langium/lsp';
 declare const services: LangiumServices;
 // ---cut---
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import {fuzzProperties} from 'langium-fuzz';
 
 for (const {name, property} of fuzzProperties({services})) {

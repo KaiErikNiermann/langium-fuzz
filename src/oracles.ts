@@ -37,9 +37,9 @@ export interface FuzzTarget {
 
 /**
  * A standard property, synchronous or asynchronous, over a document (and an offset for completion). One type rather than
- * a union, so that `fc.assert(property)` and `fc.check(property)` accept it as it is.
+ * a union, so that `fc.assert(property)` accepts it as it is.
  */
-export type FuzzProperty = fc.IRawProperty<[string] | [string, number]>;
+export type FuzzProperty = fc.Property<[string] | [string, number]>;
 
 export interface NamedProperty {
   readonly name: string;
@@ -105,7 +105,7 @@ function formatterProperties(
   return [
     {
       name: 'format is idempotent',
-      property: fc.asyncProperty(valid, async (text) => {
+      property: fc.property(valid, async (text) => {
         const once = await format(text);
         const twice = await format(once);
         if (once !== twice)
@@ -116,7 +116,7 @@ function formatterProperties(
     },
     {
       name: 'format changes layout only',
-      property: fc.asyncProperty(valid, async (text) => {
+      property: fc.property(valid, async (text) => {
         const formatted = await format(text);
         if (!sameTokens(significant(text, 'input'), significant(formatted, 'formatted output'))) {
           throw new Error(`format changed the token sequence\n  x:         ${JSON.stringify(text)}\n  formatted: ${JSON.stringify(formatted)}`);
@@ -125,7 +125,7 @@ function formatterProperties(
     },
     {
       name: 'format never throws on broken input',
-      property: fc.asyncProperty(broken, async (text) => {
+      property: fc.property(broken, async (text) => {
         await format(text);
       }),
     },
@@ -151,7 +151,7 @@ function lspProperties(services: LangiumCoreServices, inputs: fc.Arbitrary<strin
   return [
     {
       name: 'build, validation and completion never throw',
-      property: fc.asyncProperty(inputs, fc.nat(), async (text, offset) => {
+      property: fc.property(inputs, fc.nat(), async (text, offset) => {
         const { value: swallowed, log } = await withErrorLog(() =>
           withDocument(services, text, async (document) => {
             const diagnostic = (document.diagnostics ?? []).map((each) => messageText(each)).find((message) => message.startsWith(SWALLOWED_EXCEPTION));

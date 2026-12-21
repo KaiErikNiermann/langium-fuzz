@@ -1,7 +1,7 @@
-import fc from 'fast-check';
 import { fuzzProperties } from 'langium-fuzz';
 import { fuzzSuite } from 'langium-fuzz/vitest';
 import { describe, expect, test, vi } from 'vitest';
+import { check } from './check.ts';
 import { fixedTarget, PARAMETERS, VARIANTS } from './variants.ts';
 
 // The fixed language passes every standard property.
@@ -14,7 +14,7 @@ describe('each planted bug is found', () => {
       const failing: string[] = [];
       const properties = fuzzProperties(await variant.target());
       for (const { name, property } of properties) {
-        const result = await fc.check(property, PARAMETERS);
+        const result = await check(property, PARAMETERS);
         if (result.failed) failing.push(name);
       }
       expect(failing).toContain(variant.finds);
