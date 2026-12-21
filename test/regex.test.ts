@@ -4,6 +4,14 @@ import { grammarArbitrary, inspectGrammarArbitrary } from '../src/index.ts';
 import { generable } from '../src/regex.ts';
 import { ABSORBING, LOOKAHEAD_AFTER, LOOKAROUND, MERGING, SHADOWED, services } from './grammars.ts';
 
+type Language = Awaited<ReturnType<typeof services>>;
+
+/** 300 noisy-layout documents of the language, after checking that none of its attempts was rejected. */
+function noisyTexts(language: Language): string[] {
+  expect(inspectGrammarArbitrary(language, { layout: 'noisy' }, 300).rejected).toBe(0);
+  return fc.sample(grammarArbitrary(language, { layout: 'noisy' }).text, { numRuns: 300, seed: 1 });
+}
+
 describe('generable', () => {
   test.each([
     [/#[0-9a-f]{3}(?![0-9a-z])/, '#[0-9a-f]{3}'],
@@ -50,8 +58,7 @@ describe('terminals with lookarounds', () => {
 
   test('noisy layout keeps the layout after a lookahead terminal within what its lookahead allows', async () => {
     const language = await services(LOOKAROUND);
-    expect(inspectGrammarArbitrary(language, { layout: 'noisy' }, 300).rejected).toBe(0);
-    const texts = fc.sample(grammarArbitrary(language, { layout: 'noisy' }).text, { numRuns: 300, seed: 1 });
+    const texts = noisyTexts(language);
     // The rest of the document stays noisy: comments and newlines still appear elsewhere.
     expect(texts.some((text) => text.includes('//'))).toBe(true);
     expect(texts.some((text) => /;\s*\n/.test(text))).toBe(true);
@@ -63,8 +70,7 @@ test.each([
   ['repairs the layout before a lookahead terminal, with what follows it as context', LOOKAHEAD_AFTER],
 ])('noisy layout %s', async (_, grammar) => {
   const language = await services(grammar);
-  expect(inspectGrammarArbitrary(language, { layout: 'noisy' }, 300).rejected).toBe(0);
-  const texts = fc.sample(grammarArbitrary(language, { layout: 'noisy' }).text, { numRuns: 300, seed: 1 });
+  const texts = noisyTexts(language);
   expect(texts.some((text) => text.includes('%'))).toBe(true);
 });
 
